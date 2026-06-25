@@ -22,10 +22,6 @@ const clientRoutes = require("./clients");
 const caseRoutes = require("./cases");
 
 // user routes
-router.use("/", calendarRoutes);
-router.use("/", clientRoutes);
-router.use("/", caseRoutes);
-
 router.post("/user/emailexist", userController.emailExists);
 router.post("/user/mobileexists", userController.mobileExists);
 router.post("/user/signup", userController.signUp);
@@ -114,6 +110,13 @@ router.get("/helps/:type?", adminController.appHelps);
 router.post("/contactus", adminController.contactAdmin);
 router.get("/reviews/:reviewType/:reviewId/:offset/:limit", reviewController.allReviews);
 router.get("/adminnotifications/:role/:platform/:offset/:limit", authMiddleware.commonJwt, adminController.adminNotifications);
+
+// Protected feature routers must be mounted after the existing public routes.
+// Each sub-router installs commonJwt at its root, so mounting them first would
+// intercept unrelated routes such as /user/home and /appdefaults.
+router.use("/", calendarRoutes);
+router.use("/", clientRoutes);
+router.use("/", caseRoutes);
 
 
 module.exports = router;
