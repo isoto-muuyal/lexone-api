@@ -67,6 +67,7 @@ router.post("/user/createchat", authMiddleware.userJwt, chatController.createUse
 // tasker routes
 router.post("/tasker/signup", taskerController.signUp);
 router.post("/tasker/signin", taskerController.signIn);
+router.post("/tasker/socialsignin", taskerController.socialSignIn);
 router.post("/tasker/forgotpassword", taskerController.forgotPassword);
 router.post("/tasker/profile", authMiddleware.taskerJwt, taskerController.userProfile);
 router.post("/tasker/resetpassword", authMiddleware.taskerJwt, taskerController.resetPassword);

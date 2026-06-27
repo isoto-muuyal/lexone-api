@@ -100,6 +100,145 @@ exports.signUp = async function (req, res) {
     }
 };
 
+exports.socialSignIn = async function (req, res) {
+    if (!req.body.login_id || !req.body.login_type || !req.body.device_mode || !req.body.device_platform) {
+        return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
+    }
+    else {
+        try {
+            let userDetails = {};
+
+            if (req.body.email && req.body.login_type !== "apple") {
+                userDetails = await User.findOne({ email: req.body.email });
+            }
+
+            if (req.body.login_type == "apple" && req.body.login_id) {
+                userDetails = await User.findOne({ appleId: req.body.login_id });
+            }
+
+            if (req.body.login_type == "facebook" && req.body.login_id && !req.body.email) {
+                userDetails = await User.findOne({ facebookId: req.body.login_id });
+            }
+
+            if (req.body.login_type == "google" && req.body.login_id && !req.body.email) {
+                userDetails = await User.findOne({ googleId: req.body.login_id });
+            }
+
+            let formatted_user_info = {};
+            if (userDetails) {
+
+                if (userDetails.role === "user")
+                    return res.status(200).json({ status_code: 400, account_exists: "1", message: res.__("Mail id register as a User. Try with some other mail") });
+
+                if (userDetails.status === 0)
+                    return res.status(200).json({ status_code: 401, message: res.__("Account is disabled") });
+
+                if (userDetails.status === 2)
+                    return res.status(200).json({ status_code: 401, message: res.__("Account has been deleted.Kindly contact Admin") });
+
+                if ((req.body.login_type == "facebook") && (req.body.email && req.body.login_id)) {
+                    userDetails = await User.findOneAndUpdate({ email: req.body.email }, { facebookId: req.body.login_id, deviceToken: req.body.device_token, languageType: req.body.language_type, deviceMode: req.body.device_mode, devicePlatform: req.body.device_platform, deviceActive: 1 })
+                }
+
+                if ((req.body.login_type == "google") && (req.body.email && req.body.login_id)) {
+                    userDetails = await User.findOneAndUpdate({ email: req.body.email }, { googleId: req.body.login_id, deviceToken: req.body.device_token, languageType: req.body.language_type, deviceMode: req.body.device_mode, devicePlatform: req.body.device_platform, deviceActive: 1 })
+                }
+
+                if ((req.body.login_type == "apple") && (req.body.email && req.body.login_id)) {
+                    userDetails = await User.findOneAndUpdate({ appleId: req.body.login_id, }, { deviceToken: req.body.device_token, languageType: req.body.language_type, deviceMode: req.body.device_mode, devicePlatform: req.body.device_platform, deviceActive: 1 })
+                }
+                formatted_user_info.name = userDetails.name;
+                formatted_user_info.userId = userDetails.userId;
+                formatted_user_info.role = userDetails.role;
+                formatted_user_info.deviceToken = req.body.device_token;
+                formatted_user_info.id = userDetails.id;
+                formatted_user_info.status = userDetails.status;
+                let profileImage = (userDetails.image) ? process.env.BASE_URL + process.env.TASKER_MEDIA_URL + userDetails.image : "";
+
+                return res.status(200).json({
+                    status_code: 200,
+                    user_id: userDetails.userId,
+                    access_token: userAuth.createJwt(formatted_user_info),
+                    name: userDetails.name,
+                    email: userDetails.email,
+                    user_image: profileImage,
+                    mobile: userDetails.mobile,
+                    location: userDetails.location,
+                    type: userDetails.role,
+                    new_account: "false"
+                });
+            }
+            else {
+                let userData = {};
+                userData.name = req.body.name;
+                userData.userId = uuidv4();
+                userData.email = req.body.email.replace(/\s+/g, '');
+                userData.mobile = req.body.mobile;
+                userData.role = "tasker";
+                userData.password = req.body.password;
+                userData.deviceMode = req.body.device_mode;
+                userData.devicePlatform = req.body.device_platform;
+                userData.location = req.body.location ? req.body.location.replace(/\s+/g, '') : "";
+
+                if (req.body.device_token) {
+                    userData.deviceToken = req.body.device_token.replace(/\s+/g, '');
+                }
+
+                if (req.body.language_type) {
+                    userData.languageType = req.body.language_type;
+                }
+
+                if (req.body.login_type === "facebook") {
+                    userData.facebookId = req.body.login_id.replace(/\s+/g, '');
+                }
+
+                if (req.body.login_type === "google") {
+                    userData.googleId = req.body.login_id.replace(/\s+/g, '');
+                }
+
+                if (req.body.login_type === "apple") {
+                    userData.appleId = req.body.login_id.replace(/\s+/g, '');
+                }
+
+                let user = new User(userData);
+                await user.save(function (error, userDetails) {
+                    if (!error) {
+
+                        let profileImage = (userDetails.image) ? process.env.BASE_URL + process.env.TASKER_MEDIA_URL + userDetails.image : "";
+
+                        // welcome mail
+                        let mailData = {};
+                        mailData.to = req.body.email;
+                        mailData.subject = res.__("Welcome Mail");
+                        mailData.title = res.__("Hello") + " " + userDetails.name;
+                        mailData.message = res.__("Your tasker account is registered. Signin to continue to your account");
+                        mailerController.sendMail(mailData);
+
+                        return res.status(200).json({
+                            status_code: 200,
+                            user_id: userDetails.userId,
+                            access_token: userAuth.createJwt(userDetails),
+                            name: userDetails.name,
+                            email: userDetails.email,
+                            mobile: userDetails.mobile,
+                            user_image: profileImage,
+                            type: userDetails.role,
+                            new_account: "true"
+                        });
+                    } else {
+                        console.log(error);
+                        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+                    }
+                });
+            }
+        }
+        catch (err) {
+            console.log(err);
+            return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+        }
+    }
+};
+
 
 exports.signIn = async function (req, res) {
     const mockSession = tryMockLawyerSignIn(req, userAuth);
