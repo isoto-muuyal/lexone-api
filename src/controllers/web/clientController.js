@@ -1,4 +1,5 @@
 const Client = require("../../models/clientModel");
+const { getScopeTaskerIds } = require("../../utils/despachoScope");
 
 function sendError(res, statusCode, message) {
     return res.status(statusCode >= 500 ? 500 : 200).json({ status_code: statusCode, message });
@@ -18,7 +19,8 @@ function serializeClient(client) {
 
 exports.listClients = async function (req, res) {
     try {
-        const clients = await Client.find({ tasker_id: req.params.tasker_id });
+        const taskerIds = await getScopeTaskerIds(req.params.tasker_id);
+        const clients = await Client.find({ tasker_id: { $in: taskerIds } });
         return res.status(200).json({ status_code: 200, clients: clients.map(serializeClient) });
     } catch (error) {
         return sendError(res, 500, "Unable to load clients");
@@ -27,7 +29,8 @@ exports.listClients = async function (req, res) {
 
 exports.getClient = async function (req, res) {
     try {
-        const client = await Client.findOne({ _id: req.params.client_id, tasker_id: req.params.tasker_id });
+        const taskerIds = await getScopeTaskerIds(req.params.tasker_id);
+        const client = await Client.findOne({ _id: req.params.client_id, tasker_id: { $in: taskerIds } });
         if (!client) return sendError(res, 404, "Client not found");
         return res.status(200).json({ status_code: 200, client: serializeClient(client) });
     } catch (error) {

@@ -9,13 +9,28 @@ let userSchema = new Schema({
     arabicName: { type: String, minlength: 3, maxlength: 40, required: false },
     email: { type: String, lowercase: true, trim: true, unique: true, required: true },
     password: { type: String, minlength: 6, maxlength: 255, trim: true, required: false },
+    pin: { type: String, minlength: 4, maxlength: 255, trim: true, required: false }, // despacho/despacho-lawyer auth, hashed like password
     mobile: { type: String, minlength: 6, maxlength: 15, trim: true, required: false },
-    role: { type: String, required: true, enum: ['user', 'tasker'] },
+    role: { type: String, required: true, enum: ['user', 'tasker', 'despacho', 'admin'] },
     location: { type: String, trim: true, required: false },
+    contactName: { type: String, required: false }, // despacho contact name
+    officeAddress: { type: String, required: false }, // despacho office address
+    despachoId: { type: String, required: false, index: true }, // set on tasker docs added by a despacho
+    maxSeats: { type: Number, required: false, default: 10 }, // despacho lawyer seat cap
+    areasOfExpertise: { type: [String], default: [] }, // tasker (lawyer) field
+    credentialDocuments: { type: [{
+        type: { type: String, default: "" },
+        file_name: { type: String, required: true },
+        file_url: { type: String, required: true },
+        date: { type: Date, default: Date.now },
+    }], default: [] },
     image: { type: String, maxlength: 30, required: false, },
     about: { type: String, required: false, default: "" }, // tasker bio
     serviceIds: { type: Array, default: [] },
-    status: { type: Number, required: false, default: 1 },
+    status: { type: Number, required: false, default: 1 }, // 1 = active, 0 = frozen (admin), 2 = deleted (admin)
+    plan: { type: String, required: false, enum: ['trial', 'basic', 'pro'], default: 'trial' }, // tasker subscription plan
+    trialEndsAt: { type: Date, required: false }, // tasker: end of 1-month free trial
+    planUpdatedAt: { type: Date, required: false },
     onride: { type: Number, required: false, default: 0 },
     availability: { type: Number, required: false, default: 1 },
     onlineStatus: { type: Number, required: false, default: 0 },
@@ -48,7 +63,7 @@ let userSchema = new Schema({
     lastBookedOn: { type: Date, required: false, default: Date.now() },
 }, { timestamps: true });
 
-// password hash
+// password / pin hash
 userSchema.pre('save', async function (next) {
     try {
         if (this.isModified("password") || this.isNew) {
@@ -56,6 +71,13 @@ userSchema.pre('save', async function (next) {
                 const salt = await bcrypt.genSalt(10);
                 const hashedPassword = await bcrypt.hash(this.password, salt);
                 this.password = hashedPassword;
+            }
+        }
+        if (this.isModified("pin") || this.isNew) {
+            if (this.pin) {
+                const salt = await bcrypt.genSalt(10);
+                const hashedPin = await bcrypt.hash(this.pin, salt);
+                this.pin = hashedPin;
             }
         }
         next()
@@ -72,7 +94,18 @@ module.exports = mongoose.model("Users", userSchema);
 module.exports.isValidPassword = async function (currentPassword, dbPassword) {
     try {
         if(dbPassword){
-          return await bcrypt.compare(currentPassword, dbPassword);  
+          return await bcrypt.compare(currentPassword, dbPassword);
+        }
+    } catch (error) {
+        throw error
+    }
+};
+
+// pin validation
+module.exports.isValidPin = async function (currentPin, dbPin) {
+    try {
+        if (dbPin) {
+            return await bcrypt.compare(currentPin, dbPin);
         }
     } catch (error) {
         throw error

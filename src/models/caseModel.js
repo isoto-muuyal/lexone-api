@@ -6,11 +6,13 @@ const caseDocumentSchema = new Schema({
     version: { type: Number, required: true },
     file_name: { type: String, required: true },
     file_url: { type: String, required: true },
+    file_size_bytes: { type: Number, default: 0 },
     date: { type: Date, default: Date.now },
 });
 
 const caseSchema = new Schema({
     tasker_id: { type: String, required: true, index: true },
+    assigned_tasker_ids: { type: [String], default: [] }, // despacho: other lawyers assigned to this case
     client_id: { type: String, default: null, index: true },
     client_name: { type: String, default: "" },
     reference_id: { type: String, default: "" },

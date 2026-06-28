@@ -88,6 +88,44 @@ exports.signoutJwt = async function (req, res, next) {
     }
 };
 
+exports.despachoJwt = async function (req, res, next) {
+    const token = req.headers.authorization;
+    if (!token) return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
+    try {
+        const decodedJWT = jwt.verify(token, PUB_KEY, { algorithms: ['RS256'] });
+        if (decodedJWT.userRole !== "despacho") {
+            return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+        }
+        let userDetails = await User.findOne({ userId: decodedJWT.userId });
+        if (!userDetails || userDetails.status === 0) {
+            return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+        }
+        req.despachoId = decodedJWT.userId;
+        return next();
+    } catch (error) {
+        return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+    }
+};
+
+exports.adminJwt = async function (req, res, next) {
+    const token = req.headers.authorization;
+    if (!token) return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
+    try {
+        const decodedJWT = jwt.verify(token, PUB_KEY, { algorithms: ['RS256'] });
+        if (decodedJWT.userRole !== "admin") {
+            return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+        }
+        let userDetails = await User.findOne({ userId: decodedJWT.userId });
+        if (!userDetails || userDetails.status === 0) {
+            return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+        }
+        req.adminId = decodedJWT.userId;
+        return next();
+    } catch (error) {
+        return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+    }
+};
+
 exports.commonJwt = async function (req, res, next) {
     const token = req.headers.authorization;
     if (!token) return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });

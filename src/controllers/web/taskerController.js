@@ -59,6 +59,9 @@ exports.signUp = async function (req, res) {
             userData.deviceMode = req.body.device_mode;
             userData.devicePlatform = req.body.device_platform;
             userData.location = req.body.location.replace(/\s+/g, '');
+            userData.plan = "trial";
+            const trialDays = (appSettings && appSettings.trialDays) || 30;
+            userData.trialEndsAt = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000);
             let user = new User(userData);
             await user.save(function (error, userDetails) {
                 if (!error) {

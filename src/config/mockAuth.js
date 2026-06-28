@@ -20,6 +20,7 @@ const getMockUserSession = (userAuth) => ({
     status_code: 200,
     user_id: 'mock-user-001',
     access_token: userAuth.createJwt({
+        id: 'mock-user-001',
         userId: 'mock-user-001',
         role: 'user',
         name: 'Demo User',
@@ -37,6 +38,7 @@ const getMockLawyerSession = (userAuth) => ({
     status_code: 200,
     user_id: 'mock-lawyer-001',
     access_token: userAuth.createJwt({
+        id: 'mock-lawyer-001',
         userId: 'mock-lawyer-001',
         role: 'tasker',
         name: 'Demo Lawyer',

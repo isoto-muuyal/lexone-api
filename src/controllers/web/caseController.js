@@ -1,4 +1,6 @@
 const Case = require("../../models/caseModel");
+const User = require("../../models/userModel");
+const { getScopeTaskerIds } = require("../../utils/despachoScope");
 
 function sendError(res, statusCode, message) {
     return res.status(statusCode >= 500 ? 500 : 200).json({ status_code: statusCode, message });
@@ -12,6 +14,8 @@ function serializeCase(cas) {
     const item = cas.toObject ? cas.toObject() : cas;
     return {
         case_id: String(item._id),
+        tasker_id: item.tasker_id,
+        assigned_tasker_ids: item.assigned_tasker_ids || [],
         reference_id: item.reference_id,
         client_id: item.client_id,
         client_name: item.client_name,
@@ -33,9 +37,32 @@ function serializeDocument(doc) {
     };
 }
 
+exports.createCase = async function (req, res) {
+    try {
+        if (!req.body.tasker_id || !req.body.reference_id) {
+            return sendError(res, 400, "tasker_id and reference_id are required");
+        }
+        const cas = await Case.create({
+            tasker_id: req.body.tasker_id,
+            assigned_tasker_ids: [req.body.tasker_id],
+            client_id: req.body.client_id || null,
+            client_name: req.body.client_name || "",
+            reference_id: req.body.reference_id,
+            description: req.body.description || "",
+            status: req.body.status || "started",
+        });
+        return res.status(200).json({ status_code: 200, case: serializeCase(cas) });
+    } catch (error) {
+        return sendError(res, 500, "Unable to create case");
+    }
+};
+
 exports.listCases = async function (req, res) {
     try {
-        const cases = await Case.find({ tasker_id: req.params.tasker_id }).sort({ created_date: -1 });
+        const taskerIds = await getScopeTaskerIds(req.params.tasker_id);
+        const cases = await Case.find({
+            $or: [{ tasker_id: { $in: taskerIds } }, { assigned_tasker_ids: req.params.tasker_id }],
+        }).sort({ created_date: -1 });
         return res.status(200).json({ status_code: 200, cases: cases.map(serializeCase) });
     } catch (error) {
         return sendError(res, 500, "Unable to load cases");
@@ -44,11 +71,48 @@ exports.listCases = async function (req, res) {
 
 exports.getCase = async function (req, res) {
     try {
-        const cas = await Case.findOne({ _id: req.params.case_id, tasker_id: req.params.tasker_id });
+        const taskerIds = await getScopeTaskerIds(req.params.tasker_id);
+        const cas = await Case.findOne({
+            _id: req.params.case_id,
+            $or: [{ tasker_id: { $in: taskerIds } }, { assigned_tasker_ids: req.params.tasker_id }],
+        });
         if (!cas) return sendError(res, 404, "Case not found");
         return res.status(200).json({ status_code: 200, case: serializeCase(cas) });
     } catch (error) {
         return sendError(res, 500, "Unable to load case");
+    }
+};
+
+exports.listColleagues = async function (req, res) {
+    try {
+        const colleagueIds = (await getScopeTaskerIds(req.params.tasker_id)).filter((id) => id !== req.params.tasker_id);
+        const colleagues = await User.find({ userId: { $in: colleagueIds }, role: "tasker" });
+        return res.status(200).json({
+            status_code: 200,
+            colleagues: colleagues.map((c) => ({ user_id: c.userId, name: c.name, email: c.email })),
+        });
+    } catch (error) {
+        return sendError(res, 500, "Unable to load colleagues");
+    }
+};
+
+exports.assignCase = async function (req, res) {
+    try {
+        if (!Array.isArray(req.body.assigned_tasker_ids)) {
+            return sendError(res, 400, "assigned_tasker_ids must be an array");
+        }
+        const cas = await Case.findOne({ _id: req.params.case_id, tasker_id: req.body.tasker_id });
+        if (!cas) return sendError(res, 404, "Case not found");
+
+        const colleagueIds = await getScopeTaskerIds(req.body.tasker_id);
+        const invalid = req.body.assigned_tasker_ids.find((id) => !colleagueIds.includes(id));
+        if (invalid) return sendError(res, 400, "All assignees must belong to the same despacho");
+
+        cas.assigned_tasker_ids = req.body.assigned_tasker_ids;
+        await cas.save();
+        return res.status(200).json({ status_code: 200, case: serializeCase(cas) });
+    } catch (error) {
+        return sendError(res, 500, "Unable to assign case");
     }
 };
 
@@ -82,6 +146,7 @@ exports.uploadDocument = async function (req, res) {
             version: nextVersion,
             file_name: req.file.originalname,
             file_url: fileUrl,
+            file_size_bytes: req.file.size || 0,
             date: new Date(),
         };
 

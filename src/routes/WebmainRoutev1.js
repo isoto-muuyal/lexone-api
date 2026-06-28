@@ -7,6 +7,10 @@ const authMiddleware = require("../middlewares/auth");
 // controllers
 const userController = require("../controllers/web/userController");
 const taskerController = require("../controllers/web/taskerController");
+const despachoController = require("../controllers/web/despachoController");
+const adminAuthController = require("../controllers/web/adminAuthController");
+const planController = require("../controllers/web/planController");
+const upload = require("../middlewares/upload");
 const categoryController = require("../controllers/web/categoryController");
 const adminController = require("../controllers/web/adminController");
 const serviceController = require("../controllers/web/serviceController");
@@ -93,6 +97,28 @@ router.get("/tasker/dashboard/:taskerId", authMiddleware.commonJwt, taskerContro
 router.get("/tasker/stripeurl/:taskerId", authMiddleware.commonJwt, taskerController.stripeUrl);
 router.get("/tasker/stripestatus/:taskerId", authMiddleware.commonJwt, taskerController.stripestatus);
 router.get("/tasker/mapconnectaccount/:taskerId/:taskerToken", authMiddleware.commonJwt, taskerController.mapconnectAccount);
+
+// despacho (legal office) routes
+router.post("/despacho/signup", despachoController.signUp);
+router.post("/despacho/signin", despachoController.signIn);
+router.get("/despacho/roster", authMiddleware.despachoJwt, despachoController.roster);
+router.post("/despacho/lawyersignin", authMiddleware.despachoJwt, despachoController.lawyerSignIn);
+router.post("/despacho/addlawyer", authMiddleware.despachoJwt, upload.array("files", 5), despachoController.addLawyer);
+
+// admin routes
+router.post("/admin/signin", adminAuthController.signIn);
+router.get("/admin/users", authMiddleware.adminJwt, adminController.listUsers);
+router.get("/admin/users/export", authMiddleware.adminJwt, adminController.exportUsersCsv);
+router.post("/admin/users/:user_id/freeze", authMiddleware.adminJwt, adminController.freezeUser);
+router.post("/admin/users/:user_id/unfreeze", authMiddleware.adminJwt, adminController.unfreezeUser);
+router.delete("/admin/users/:user_id", authMiddleware.adminJwt, adminController.deleteUser);
+router.post("/admin/users/:user_id/plan", authMiddleware.adminJwt, adminController.setUserPlan);
+router.get("/admin/pricing", authMiddleware.adminJwt, adminController.getPricing);
+router.post("/admin/pricing", authMiddleware.adminJwt, adminController.updatePricing);
+
+// tasker subscription plan routes
+router.get("/tasker/plan/:tasker_id", authMiddleware.commonJwt, planController.getMyPlan);
+router.post("/tasker/plan/:tasker_id", authMiddleware.commonJwt, planController.selectPlan);
 
 
 

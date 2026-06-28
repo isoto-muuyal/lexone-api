@@ -48,6 +48,12 @@ let settingSchema = new Schema({
 	googleadclient:{type: String, required: false},
 	googleadslot:{type: String, required: false},
 	supportPhone:{type: String, required: false},
+	lawyerSeatPrice: { type: String, required: false, default: "0" }, // price for a despacho seat beyond the free cap
+	basicPlanPrice: { type: String, required: false, default: "0" }, // monthly price for tasker Basic plan
+	proPlanPrice: { type: String, required: false, default: "0" }, // monthly price for tasker Pro plan
+	trialDays: { type: Number, required: false, default: 30 }, // length of tasker free trial
+	basicStorageLimitMB: { type: Number, required: false, default: 500 },
+	proStorageLimitMB: { type: Number, required: false, default: 5120 },
 }, { timestamps: true });
 
 // exports model

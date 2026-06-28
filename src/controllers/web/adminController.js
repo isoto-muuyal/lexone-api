@@ -90,6 +90,7 @@ exports.appDefaults = async function (req, res) {
             googleadclient: appSettings.googleadclient,
             googleadslot: appSettings.googleadslot,
             support_phone: appSettings.supportPhone || "",
+            lawyer_seat_price: appSettings.lawyerSeatPrice || "0",
         });
     }
     catch (err) {
@@ -203,6 +204,156 @@ exports.adminNotifications = async function (req, res) {
 
     }
     catch (err) {
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.listUsers = async function (req, res) {
+    try {
+        const filter = {};
+        if (req.query.role) filter.role = req.query.role;
+        if (req.query.plan) filter.plan = req.query.plan;
+        if (req.query.status !== undefined && req.query.status !== "") filter.status = parseInt(req.query.status);
+
+        const limit = parseInt(req.query.limit) || 50;
+        const offset = parseInt(req.query.offset) || 0;
+
+        const users = await User.find(filter).sort({ createdAt: -1 }).skip(offset).limit(limit);
+        const total = await User.countDocuments(filter);
+
+        return res.status(200).json({
+            status_code: 200,
+            total,
+            users: users.map((u) => ({
+                user_id: u.userId,
+                name: u.name,
+                email: u.email,
+                role: u.role,
+                plan: u.plan,
+                status: u.status,
+                despacho_id: u.despachoId || null,
+                trial_ends_at: u.trialEndsAt,
+                created_at: u.createdAt,
+            })),
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.exportUsersCsv = async function (req, res) {
+    try {
+        const filter = {};
+        if (req.query.role) filter.role = req.query.role;
+
+        const users = await User.find(filter).sort({ createdAt: -1 });
+
+        const escape = (value) => `"${String(value === undefined || value === null ? "" : value).replace(/"/g, '""')}"`;
+        const header = ["user_id", "name", "email", "role", "plan", "status", "created_at"];
+        const rows = users.map((u) => [u.userId, u.name, u.email, u.role, u.plan || "", u.status, u.createdAt].map(escape).join(","));
+        const csv = [header.join(","), ...rows].join("\n");
+
+        res.setHeader("Content-Type", "text/csv");
+        res.setHeader("Content-Disposition", "attachment; filename=lexone-users.csv");
+        return res.status(200).send(csv);
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.freezeUser = async function (req, res) {
+    try {
+        const user = await User.findOneAndUpdate({ userId: req.params.user_id }, { status: 0 }, { new: true });
+        if (!user) return res.status(200).json({ status_code: 404, message: res.__("Account not found") });
+        return res.status(200).json({ status_code: 200, user_id: user.userId, status: user.status });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.unfreezeUser = async function (req, res) {
+    try {
+        const user = await User.findOneAndUpdate({ userId: req.params.user_id }, { status: 1 }, { new: true });
+        if (!user) return res.status(200).json({ status_code: 404, message: res.__("Account not found") });
+        return res.status(200).json({ status_code: 200, user_id: user.userId, status: user.status });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.deleteUser = async function (req, res) {
+    try {
+        const user = await User.findOneAndUpdate({ userId: req.params.user_id }, { status: 2 }, { new: true });
+        if (!user) return res.status(200).json({ status_code: 404, message: res.__("Account not found") });
+        return res.status(200).json({ status_code: 200, user_id: user.userId, status: user.status });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.setUserPlan = async function (req, res) {
+    if (!req.body.plan || !["trial", "basic", "pro"].includes(req.body.plan)) {
+        return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
+    }
+    try {
+        const user = await User.findOneAndUpdate(
+            { userId: req.params.user_id },
+            { plan: req.body.plan, planUpdatedAt: new Date() },
+            { new: true }
+        );
+        if (!user) return res.status(200).json({ status_code: 404, message: res.__("Account not found") });
+        return res.status(200).json({ status_code: 200, user_id: user.userId, plan: user.plan });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.getPricing = async function (req, res) {
+    try {
+        const appSettings = await Setting.findOne({});
+        return res.status(200).json({
+            status_code: 200,
+            basic_plan_price: appSettings.basicPlanPrice || "0",
+            pro_plan_price: appSettings.proPlanPrice || "0",
+            lawyer_seat_price: appSettings.lawyerSeatPrice || "0",
+            trial_days: appSettings.trialDays || 30,
+            basic_storage_limit_mb: appSettings.basicStorageLimitMB || 500,
+            pro_storage_limit_mb: appSettings.proStorageLimitMB || 5120,
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.updatePricing = async function (req, res) {
+    try {
+        const update = {};
+        if (req.body.basic_plan_price !== undefined) update.basicPlanPrice = req.body.basic_plan_price;
+        if (req.body.pro_plan_price !== undefined) update.proPlanPrice = req.body.pro_plan_price;
+        if (req.body.lawyer_seat_price !== undefined) update.lawyerSeatPrice = req.body.lawyer_seat_price;
+        if (req.body.trial_days !== undefined) update.trialDays = parseInt(req.body.trial_days);
+        if (req.body.basic_storage_limit_mb !== undefined) update.basicStorageLimitMB = parseInt(req.body.basic_storage_limit_mb);
+        if (req.body.pro_storage_limit_mb !== undefined) update.proStorageLimitMB = parseInt(req.body.pro_storage_limit_mb);
+
+        const appSettings = await Setting.findOneAndUpdate({}, update, { new: true });
+        return res.status(200).json({
+            status_code: 200,
+            basic_plan_price: appSettings.basicPlanPrice,
+            pro_plan_price: appSettings.proPlanPrice,
+            lawyer_seat_price: appSettings.lawyerSeatPrice,
+            trial_days: appSettings.trialDays,
+            basic_storage_limit_mb: appSettings.basicStorageLimitMB,
+            pro_storage_limit_mb: appSettings.proStorageLimitMB,
+        });
+    } catch (error) {
+        console.log(error);
         return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
     }
 };

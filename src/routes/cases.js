@@ -7,9 +7,12 @@ const upload = require("../middlewares/upload");
 
 router.use(authMiddleware.commonJwt);
 
+router.post("/tasker/cases", caseController.createCase);
+router.get("/tasker/cases/:tasker_id/colleagues", caseController.listColleagues);
 router.get("/tasker/cases/:tasker_id", caseController.listCases);
 router.get("/tasker/cases/:tasker_id/:case_id", caseController.getCase);
 router.get("/tasker/cases/:case_id/documents", caseController.listDocuments);
 router.post("/tasker/cases/:case_id/documents", upload.single("file"), caseController.uploadDocument);
+router.post("/tasker/cases/:case_id/assign", caseController.assignCase);
 
 module.exports = router;
