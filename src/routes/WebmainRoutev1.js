@@ -102,6 +102,7 @@ router.get("/tasker/mapconnectaccount/:taskerId/:taskerToken", authMiddleware.co
 router.post("/despacho/signup", despachoController.signUp);
 router.post("/despacho/signin", despachoController.signIn);
 router.get("/despacho/roster", authMiddleware.despachoJwt, despachoController.roster);
+router.post("/despacho/assistantsignin", authMiddleware.despachoJwt, despachoController.assistantSignIn);
 router.post("/despacho/lawyersignin", authMiddleware.despachoJwt, despachoController.lawyerSignIn);
 router.post("/despacho/addlawyer", authMiddleware.despachoJwt, upload.array("files", 5), despachoController.addLawyer);
 

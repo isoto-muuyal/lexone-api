@@ -8,7 +8,7 @@ const Setting = require('../../models/settingModel');
 const userAuth = require("../../middlewares/auth");
 
 exports.signUp = async function (req, res) {
-    if (!req.body.contact_name || !req.body.contact_email || !req.body.pin || !req.body.address || !req.body.office_address) {
+    if (!req.body.contact_name || !req.body.contact_email || !req.body.password || !req.body.pin || !req.body.address || !req.body.office_address) {
         return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
     }
     try {
@@ -23,6 +23,7 @@ exports.signUp = async function (req, res) {
             name: req.body.contact_name,
             contactName: req.body.contact_name,
             email,
+            password: req.body.password,
             pin: req.body.pin,
             role: "despacho",
             location: req.body.address,
@@ -46,8 +47,13 @@ exports.signUp = async function (req, res) {
     }
 };
 
+// Stage 1: the despacho's generic office email + password (shared by the
+// assistant and every lawyer added under it). Returns just the despacho
+// session/token; the caller then fetches the roster and confirms the chosen
+// identity's own PIN (assistantSignIn / lawyerSignIn below) before reaching
+// a dashboard.
 exports.signIn = async function (req, res) {
-    if (!req.body.email || !req.body.pin) {
+    if (!req.body.email || !req.body.password) {
         return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
     }
     try {
@@ -60,6 +66,35 @@ exports.signIn = async function (req, res) {
         }
         if (despacho.status === 2) {
             return res.status(200).json({ status_code: 401, message: res.__("Account has been deleted.Kindly contact Admin") });
+        }
+        const isValid = await User.isValidPassword(req.body.password, despacho.password);
+        if (!isValid) {
+            return res.status(200).json({ status_code: 400, message: res.__("Incorrect Password") });
+        }
+        return res.status(200).json({
+            status_code: 200,
+            user_id: despacho.userId,
+            access_token: userAuth.createJwt(despacho),
+            name: despacho.name,
+            email: despacho.email,
+            type: despacho.role,
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+// Stage 2 (assistant identity): after the password sign-in above, the
+// assistant confirms their own 4-digit PIN to enter the despacho dashboard.
+exports.assistantSignIn = async function (req, res) {
+    if (!req.body.pin) {
+        return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
+    }
+    try {
+        const despacho = await User.findOne({ userId: req.despachoId, role: "despacho" });
+        if (!despacho) {
+            return res.status(200).json({ status_code: 404, message: res.__("Account not found") });
         }
         const isValid = await User.isValidPin(req.body.pin, despacho.pin);
         if (!isValid) {
