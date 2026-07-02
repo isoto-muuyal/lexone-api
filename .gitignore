@@ -5,3 +5,4 @@ node_modules2/
 .DS_Store
 npm-debug.log*
 src/public/documents/
+src/config/fcm/*.json

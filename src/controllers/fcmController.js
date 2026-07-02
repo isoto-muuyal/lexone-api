@@ -1,10 +1,10 @@
 const admin = require("firebase-admin");
-const serviceAccount = require("../config/fcm/modular-bucksaw-421523-firebase-adminsdk-w7ii6-50674802f4.json");
+const serviceAccount = require("../config/fcm/lexone-dev-firebase-adminsdk-fbsvc-f2abc0c89d.json");
 
 if (!admin.apps.length) {
     admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
-        databaseURL: "https://modular-bucksaw-421523-default-rtdb.firebaseio.com"
+        databaseURL: "https://lexone-dev-default-rtdb.firebaseio.com"
     });
 }
 
