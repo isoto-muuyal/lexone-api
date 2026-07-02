@@ -10,6 +10,7 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY src ./src
+COPY scripts ./scripts
 COPY languageCode.json ./
 
 EXPOSE 3000 8081
