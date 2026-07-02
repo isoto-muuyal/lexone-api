@@ -1,4 +1,4 @@
-const nodemailer = require("nodemailer");
+const { MailerSend, EmailParams, Sender, Recipient } = require("mailersend");
 const handlebars = require('handlebars');
 const fs = require('fs');
 
@@ -16,35 +16,26 @@ sendMail = async function (mailData) {
     console.log(mailData);
 
     try {
-        const host = process.env.SMTP_HOST;
-        const port = parseInt(process.env.SMTP_PORT || '587');
-        const user = process.env.SMTP_USER;
-        const pass = process.env.SMTP_PASS;
-        const from = process.env.SMTP_FROM || user;
-
-        if (!host || !user || !pass) {
-            console.log("SMTP env vars not configured — skipping email send");
+        if (!process.env.MAILERSEND_API_KEY) {
+            console.log("MAILERSEND_API_KEY not configured — skipping email send");
             return;
         }
 
-        let transporter = nodemailer.createTransport({
-            host,
-            port,
-            secure: port === 465,
-            auth: { user, pass },
-        });
+        const mailerSend = new MailerSend({ apiKey: process.env.MAILERSEND_API_KEY });
 
         let appSettings = await Setting.findOne({});
         const siteName = (appSettings && appSettings.siteName) || 'LexOne';
-        const copyright = (appSettings && appSettings.copyrightText) || '';
+        const fromEmail = process.env.MAIL_FROM_ADDRESS || 'no-reply@lex-one.online';
+        const fromName = process.env.MAIL_FROM_NAME || siteName;
 
-        readHTMLFile(__dirname + '/mail-templates/email.html', function (err, html) {
+        readHTMLFile(__dirname + '/mail-templates/email.html', async function (err, html) {
             if (err) {
                 console.log("Mail template error:", err);
                 return;
             }
+
             let template = handlebars.compile(html);
-            let replacements = {
+            let htmlToSend = template({
                 site_title: siteName,
                 site_logo: (process.env.BASE_URL || '') + (process.env.ADMIN_MEDIA_URL || '') + "logo.png",
                 email_header: mailData.title,
@@ -55,18 +46,21 @@ sendMail = async function (mailData) {
                 reset_link: mailData.link || '',
                 email_commission: mailData.commission,
                 email_totalAmount: mailData.totalAmount,
-                email_footer: copyright,
-            };
-            let htmlToSend = template(replacements);
-            transporter.sendMail({
-                from,
-                to: mailData.to,
-                subject: mailData.subject,
-                html: htmlToSend,
-            }, function (error, info) {
-                if (error) { console.log("SMTP ERROR:", error); }
-                else { console.log("Mail sent:", mailData.subject, info.messageId); }
+                email_footer: (appSettings && appSettings.copyrightText) || '',
             });
+
+            const emailParams = new EmailParams()
+                .setFrom(new Sender(fromEmail, fromName))
+                .setTo([new Recipient(mailData.to)])
+                .setSubject(mailData.subject)
+                .setHtml(htmlToSend);
+
+            try {
+                await mailerSend.email.send(emailParams);
+                console.log("Mail sent:", mailData.subject, "→", mailData.to);
+            } catch (sendErr) {
+                console.log("MailerSend error:", sendErr);
+            }
         });
 
     } catch (err) {
