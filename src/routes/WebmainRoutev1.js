@@ -68,6 +68,8 @@ router.post("/user/createchat", authMiddleware.userJwt, chatController.createUse
 
 
 
+router.get("/lawyers/search", taskerController.searchLawyers);
+
 // tasker routes
 router.post("/tasker/signup", taskerController.signUp);
 router.post("/tasker/signin", taskerController.signIn);

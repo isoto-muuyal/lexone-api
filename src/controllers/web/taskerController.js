@@ -1521,11 +1521,33 @@ exports.mapconnectAccount = async function (req, res) {
                 status_code: 200,
                 account_id: connected_account_id
             });
-            
+
         }catch(err) {
             console.log(err);
             return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
         }
+    }
+};
+
+exports.searchLawyers = async function (req, res) {
+    try {
+        const q = (req.query.q || '').trim();
+        const filter = { role: 'tasker', status: 1 };
+        if (q) {
+            filter.$or = [
+                { name: { $regex: q, $options: 'i' } },
+                { about: { $regex: q, $options: 'i' } },
+                { location: { $regex: q, $options: 'i' } },
+            ];
+        }
+        const lawyers = await User.find(filter)
+            .sort({ name: 1 })
+            .select('user_id name about rating location user_image plan')
+            .lean();
+        return res.status(200).json({ status_code: 200, lawyers });
+    } catch (err) {
+        console.log(err);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
     }
 };
 
