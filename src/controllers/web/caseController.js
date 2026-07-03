@@ -10,6 +10,16 @@ function formatDate(date) {
     return date.toISOString().split("T")[0];
 }
 
+function serializeActivity(act) {
+    return {
+        activity_id: String(act._id),
+        description: act.description,
+        date: formatDate(new Date(act.date)),
+        status: act.status,
+        created_at: act.created_at ? formatDate(new Date(act.created_at)) : null,
+    };
+}
+
 function serializeCase(cas) {
     const item = cas.toObject ? cas.toObject() : cas;
     return {
@@ -23,6 +33,7 @@ function serializeCase(cas) {
         status: item.status,
         created_date: formatDate(new Date(item.created_date)),
         documents: (item.documents || []).map(serializeDocument),
+        activities: (item.activities || []).map(serializeActivity),
     };
 }
 
@@ -123,6 +134,65 @@ exports.listDocuments = async function (req, res) {
         return res.status(200).json({ status_code: 200, documents: cas.documents.map(serializeDocument) });
     } catch (error) {
         return sendError(res, 500, "Unable to load documents");
+    }
+};
+
+exports.listActivities = async function (req, res) {
+    try {
+        const cas = await Case.findOne({ _id: req.params.case_id });
+        if (!cas) return sendError(res, 404, "Case not found");
+        return res.status(200).json({ status_code: 200, activities: (cas.activities || []).map(serializeActivity) });
+    } catch (error) {
+        return sendError(res, 500, "Unable to load activities");
+    }
+};
+
+exports.createActivity = async function (req, res) {
+    try {
+        if (!req.body.description) return sendError(res, 400, "description is required");
+        const cas = await Case.findOne({ _id: req.params.case_id });
+        if (!cas) return sendError(res, 404, "Case not found");
+        const activity = {
+            description: req.body.description,
+            date: req.body.date ? new Date(req.body.date) : new Date(),
+            status: req.body.status || "en_progreso",
+        };
+        cas.activities.push(activity);
+        await cas.save();
+        const saved = cas.activities[cas.activities.length - 1];
+        return res.status(200).json({ status_code: 200, activity: serializeActivity(saved) });
+    } catch (error) {
+        return sendError(res, 500, "Unable to create activity");
+    }
+};
+
+exports.updateActivity = async function (req, res) {
+    try {
+        const cas = await Case.findOne({ _id: req.params.case_id });
+        if (!cas) return sendError(res, 404, "Case not found");
+        const activity = cas.activities.id(req.params.activity_id);
+        if (!activity) return sendError(res, 404, "Activity not found");
+        if (req.body.description !== undefined) activity.description = req.body.description;
+        if (req.body.date !== undefined) activity.date = new Date(req.body.date);
+        if (req.body.status !== undefined) activity.status = req.body.status;
+        await cas.save();
+        return res.status(200).json({ status_code: 200, activity: serializeActivity(activity) });
+    } catch (error) {
+        return sendError(res, 500, "Unable to update activity");
+    }
+};
+
+exports.deleteActivity = async function (req, res) {
+    try {
+        const cas = await Case.findOne({ _id: req.params.case_id });
+        if (!cas) return sendError(res, 404, "Case not found");
+        const activity = cas.activities.id(req.params.activity_id);
+        if (!activity) return sendError(res, 404, "Activity not found");
+        activity.remove();
+        await cas.save();
+        return res.status(200).json({ status_code: 200 });
+    } catch (error) {
+        return sendError(res, 500, "Unable to delete activity");
     }
 };
 

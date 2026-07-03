@@ -10,6 +10,13 @@ const caseDocumentSchema = new Schema({
     date: { type: Date, default: Date.now },
 });
 
+const caseActivitySchema = new Schema({
+    description: { type: String, default: "" },
+    date: { type: Date, default: Date.now },
+    status: { type: String, enum: ["en_progreso", "pausada", "completada", "cancelada"], default: "en_progreso" },
+    created_at: { type: Date, default: Date.now },
+});
+
 const caseSchema = new Schema({
     tasker_id: { type: String, required: true, index: true },
     assigned_tasker_ids: { type: [String], default: [] }, // despacho: other lawyers assigned to this case
@@ -20,6 +27,7 @@ const caseSchema = new Schema({
     status: { type: String, enum: ["started", "accepted", "completed", "pending"], default: "started" },
     created_date: { type: Date, default: Date.now },
     documents: [caseDocumentSchema],
+    activities: [caseActivitySchema],
 }, { timestamps: { createdAt: "created_at", updatedAt: "updated_at" } });
 
 module.exports = mongoose.model("Cases", caseSchema);
