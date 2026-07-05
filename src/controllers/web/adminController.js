@@ -360,6 +360,42 @@ exports.updatePricing = async function (req, res) {
     }
 };
 
+exports.getReports = async function (req, res) {
+    try {
+        const start = req.query.start ? new Date(req.query.start) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+        const end = req.query.end ? new Date(req.query.end) : new Date();
+        end.setHours(23, 59, 59, 999);
+
+        const [totalLawyers, totalUsers, totalDespachos, planCounts, signupsByDay] = await Promise.all([
+            User.countDocuments({ role: 'tasker', status: { $ne: 2 } }),
+            User.countDocuments({ role: 'user', status: { $ne: 2 } }),
+            User.countDocuments({ role: 'despacho', status: { $ne: 2 } }),
+            User.aggregate([
+                { $match: { role: 'tasker', status: { $ne: 2 } } },
+                { $group: { _id: '$plan', count: { $sum: 1 } } },
+            ]),
+            User.aggregate([
+                { $match: { createdAt: { $gte: start, $lte: end } } },
+                { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, count: { $sum: 1 } } },
+                { $sort: { _id: 1 } },
+            ]),
+        ]);
+
+        const byPlan = { trial: 0, basic: 0, pro: 0 };
+        planCounts.forEach((p) => { if (p._id) byPlan[p._id] = p.count; });
+
+        return res.status(200).json({
+            status_code: 200,
+            totals: { lawyers: totalLawyers, users: totalUsers, despachos: totalDespachos },
+            by_plan: byPlan,
+            signups_by_date: signupsByDay,
+        });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__('Something went wrong') });
+    }
+};
+
 function serializeBanner(b) {
     const base = (process.env.BASE_URL || '') + (process.env.BANNERS_MEDIA_URL || '/media/banners/');
     return {

@@ -1551,3 +1551,28 @@ exports.searchLawyers = async function (req, res) {
     }
 };
 
+
+exports.publicProfile = async function (req, res) {
+    try {
+        const lawyer = await User.findOne({ userId: req.params.tasker_id, role: 'tasker', status: { $ne: 2 } })
+            .select('userId name about location rating image plan verified')
+            .lean();
+        if (!lawyer) return res.status(200).json({ status_code: 404, message: 'Lawyer not found' });
+        const profileImage = lawyer.image
+            ? (process.env.BASE_URL || '') + (process.env.TASKER_MEDIA_URL || '') + lawyer.image
+            : '';
+        return res.status(200).json({
+            status_code: 200,
+            user_id: lawyer.userId,
+            name: lawyer.name,
+            about: lawyer.about || '',
+            location: lawyer.location || '',
+            rating: lawyer.rating || 0,
+            user_image: profileImage,
+            plan: lawyer.plan || 'basic',
+            profile_verified: lawyer.verified ? 'true' : 'false',
+        });
+    } catch (err) {
+        return res.status(200).json({ status_code: 500, message: res.__('Something went wrong') });
+    }
+};

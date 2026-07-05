@@ -70,6 +70,7 @@ router.post("/user/createchat", authMiddleware.userJwt, chatController.createUse
 
 
 router.get("/lawyers/search", taskerController.searchLawyers);
+router.get("/lawyers/:tasker_id/profile", taskerController.publicProfile);
 
 // tasker routes
 router.post("/tasker/signup", taskerController.signUp);
@@ -119,6 +120,7 @@ router.delete("/admin/users/:user_id", authMiddleware.adminJwt, adminController.
 router.post("/admin/users/:user_id/plan", authMiddleware.adminJwt, adminController.setUserPlan);
 router.get("/admin/pricing", authMiddleware.adminJwt, adminController.getPricing);
 router.post("/admin/pricing", authMiddleware.adminJwt, adminController.updatePricing);
+router.get("/admin/reports", authMiddleware.adminJwt, adminController.getReports);
 
 // banner routes
 router.get("/banners", adminController.listBanners);

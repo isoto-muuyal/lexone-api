@@ -139,7 +139,12 @@ exports.listDocuments = async function (req, res) {
 
 exports.listActivities = async function (req, res) {
     try {
-        const cas = await Case.findOne({ _id: req.params.case_id });
+        const tasker_id = req.query.tasker_id;
+        const filter = { _id: req.params.case_id };
+        if (tasker_id) {
+            filter.$or = [{ tasker_id }, { assigned_tasker_ids: tasker_id }];
+        }
+        const cas = await Case.findOne(filter);
         if (!cas) return sendError(res, 404, "Case not found");
         return res.status(200).json({ status_code: 200, activities: (cas.activities || []).map(serializeActivity) });
     } catch (error) {
@@ -150,7 +155,11 @@ exports.listActivities = async function (req, res) {
 exports.createActivity = async function (req, res) {
     try {
         if (!req.body.description) return sendError(res, 400, "description is required");
-        const cas = await Case.findOne({ _id: req.params.case_id });
+        const filter = { _id: req.params.case_id };
+        if (req.body.tasker_id) {
+            filter.$or = [{ tasker_id: req.body.tasker_id }, { assigned_tasker_ids: req.body.tasker_id }];
+        }
+        const cas = await Case.findOne(filter);
         if (!cas) return sendError(res, 404, "Case not found");
         const activity = {
             description: req.body.description,
@@ -168,7 +177,11 @@ exports.createActivity = async function (req, res) {
 
 exports.updateActivity = async function (req, res) {
     try {
-        const cas = await Case.findOne({ _id: req.params.case_id });
+        const filter = { _id: req.params.case_id };
+        if (req.body.tasker_id) {
+            filter.$or = [{ tasker_id: req.body.tasker_id }, { assigned_tasker_ids: req.body.tasker_id }];
+        }
+        const cas = await Case.findOne(filter);
         if (!cas) return sendError(res, 404, "Case not found");
         const activity = cas.activities.id(req.params.activity_id);
         if (!activity) return sendError(res, 404, "Activity not found");
@@ -184,7 +197,11 @@ exports.updateActivity = async function (req, res) {
 
 exports.deleteActivity = async function (req, res) {
     try {
-        const cas = await Case.findOne({ _id: req.params.case_id });
+        const filter = { _id: req.params.case_id };
+        if (req.query.tasker_id) {
+            filter.$or = [{ tasker_id: req.query.tasker_id }, { assigned_tasker_ids: req.query.tasker_id }];
+        }
+        const cas = await Case.findOne(filter);
         if (!cas) return sendError(res, 404, "Case not found");
         const activity = cas.activities.id(req.params.activity_id);
         if (!activity) return sendError(res, 404, "Activity not found");
