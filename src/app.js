@@ -42,6 +42,9 @@ app.use(helmet());
 // serve uploaded case documents
 app.use(process.env.DOCS_MEDIA_URL || "/media/documents/", express.static(path.join(__dirname, "public", "documents")));
 
+// serve uploaded banner images
+app.use(process.env.BANNERS_MEDIA_URL || "/media/banners/", express.static(path.join(__dirname, "public", "banners")));
+
 // request logger middleware, disable in production 
 if (process.env.ENV === "production") {
   app.use(morgan('dev'));

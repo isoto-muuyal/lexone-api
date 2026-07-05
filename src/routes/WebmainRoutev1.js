@@ -13,6 +13,7 @@ const planController = require("../controllers/web/planController");
 const upload = require("../middlewares/upload");
 const categoryController = require("../controllers/web/categoryController");
 const adminController = require("../controllers/web/adminController");
+const bannerUpload = require("../middlewares/bannerUpload");
 const serviceController = require("../controllers/web/serviceController");
 const mediaController = require("../controllers/web/mediaController");
 const needController = require("../controllers/web/needController");
@@ -118,6 +119,13 @@ router.delete("/admin/users/:user_id", authMiddleware.adminJwt, adminController.
 router.post("/admin/users/:user_id/plan", authMiddleware.adminJwt, adminController.setUserPlan);
 router.get("/admin/pricing", authMiddleware.adminJwt, adminController.getPricing);
 router.post("/admin/pricing", authMiddleware.adminJwt, adminController.updatePricing);
+
+// banner routes
+router.get("/banners", adminController.listBanners);
+router.get("/admin/banners", authMiddleware.adminJwt, adminController.adminListBanners);
+router.post("/admin/banners", authMiddleware.adminJwt, bannerUpload.single("image"), adminController.createBanner);
+router.delete("/admin/banners/:banner_id", authMiddleware.adminJwt, adminController.deleteBanner);
+router.put("/admin/banners/:banner_id/toggle", authMiddleware.adminJwt, adminController.toggleBanner);
 
 // tasker subscription plan routes
 router.get("/tasker/plan/:tasker_id", authMiddleware.commonJwt, planController.getMyPlan);

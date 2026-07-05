@@ -6,6 +6,8 @@ const Help = require('../../models/helpModel');
 const User = require('../../models/userModel');
 const City = require('../../models/cityModel');
 const AdminChats = require('../../models/adminChatModel');
+const Banner = require('../../models/bannerModel');
+const Pricing = require('../../models/pricingModel');
 
 // email service
 const mailerController = require('./mailController');
@@ -354,6 +356,65 @@ exports.updatePricing = async function (req, res) {
         });
     } catch (error) {
         console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+function serializeBanner(b) {
+    const base = (process.env.BASE_URL || '') + (process.env.BANNERS_MEDIA_URL || '/media/banners/');
+    return {
+        banner_id: String(b._id),
+        image: base + b.image,
+        url: b.url,
+        status: b.status,
+    };
+}
+
+exports.listBanners = async function (req, res) {
+    try {
+        const banners = await Banner.find({ status: 1 }).sort({ createdAt: -1 });
+        return res.status(200).json({ status_code: 200, banners: banners.map(serializeBanner) });
+    } catch (error) {
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.adminListBanners = async function (req, res) {
+    try {
+        const banners = await Banner.find().sort({ createdAt: -1 });
+        return res.status(200).json({ status_code: 200, banners: banners.map(serializeBanner) });
+    } catch (error) {
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.createBanner = async function (req, res) {
+    try {
+        if (!req.file) return res.status(200).json({ status_code: 400, message: "Image required" });
+        const banner = await Banner.create({ image: req.file.filename, url: req.body.url || '#', status: 1 });
+        return res.status(200).json({ status_code: 200, banner: serializeBanner(banner) });
+    } catch (error) {
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.deleteBanner = async function (req, res) {
+    try {
+        await Banner.findByIdAndDelete(req.params.banner_id);
+        return res.status(200).json({ status_code: 200 });
+    } catch (error) {
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+exports.toggleBanner = async function (req, res) {
+    try {
+        const banner = await Banner.findById(req.params.banner_id);
+        if (!banner) return res.status(200).json({ status_code: 404, message: "Not found" });
+        banner.status = banner.status === 1 ? 0 : 1;
+        await banner.save();
+        return res.status(200).json({ status_code: 200, status: banner.status });
+    } catch (error) {
         return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
     }
 };
