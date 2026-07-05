@@ -1555,7 +1555,7 @@ exports.searchLawyers = async function (req, res) {
 exports.publicProfile = async function (req, res) {
     try {
         const lawyer = await User.findOne({ userId: req.params.tasker_id, role: 'tasker', status: { $ne: 2 } })
-            .select('userId name about location rating image plan verified')
+            .select('userId name about location rating image plan verified weekly_windows')
             .lean();
         if (!lawyer) return res.status(200).json({ status_code: 404, message: 'Lawyer not found' });
         const profileImage = lawyer.image
@@ -1571,7 +1571,42 @@ exports.publicProfile = async function (req, res) {
             user_image: profileImage,
             plan: lawyer.plan || 'basic',
             profile_verified: lawyer.verified ? 'true' : 'false',
+            weekly_windows: lawyer.weekly_windows || [],
         });
+    } catch (err) {
+        return res.status(200).json({ status_code: 500, message: res.__('Something went wrong') });
+    }
+};
+
+exports.getAvailability = async function (req, res) {
+    try {
+        const lawyer = await User.findOne({ userId: req.params.tasker_id, role: 'tasker' })
+            .select('weekly_windows').lean();
+        if (!lawyer) return res.status(200).json({ status_code: 404, message: 'Lawyer not found' });
+        return res.status(200).json({ status_code: 200, weekly_windows: lawyer.weekly_windows || [] });
+    } catch (err) {
+        return res.status(200).json({ status_code: 500, message: res.__('Something went wrong') });
+    }
+};
+
+exports.updateAvailability = async function (req, res) {
+    try {
+        const windows = req.body.weekly_windows;
+        if (!Array.isArray(windows)) {
+            return res.status(200).json({ status_code: 400, message: 'weekly_windows must be an array' });
+        }
+        const clean = windows
+            .filter(w => w.day_of_week >= 1 && w.day_of_week <= 7 && w.start_time && w.end_time)
+            .map(w => ({ day_of_week: parseInt(w.day_of_week), start_time: w.start_time, end_time: w.end_time }));
+
+        const lawyer = await User.findOneAndUpdate(
+            { userId: req.params.tasker_id, role: 'tasker' },
+            { weekly_windows: clean },
+            { new: true }
+        ).select('weekly_windows').lean();
+
+        if (!lawyer) return res.status(200).json({ status_code: 404, message: 'Lawyer not found' });
+        return res.status(200).json({ status_code: 200, weekly_windows: lawyer.weekly_windows });
     } catch (err) {
         return res.status(200).json({ status_code: 500, message: res.__('Something went wrong') });
     }

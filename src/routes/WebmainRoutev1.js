@@ -71,6 +71,9 @@ router.post("/user/createchat", authMiddleware.userJwt, chatController.createUse
 
 router.get("/lawyers/search", taskerController.searchLawyers);
 router.get("/lawyers/:tasker_id/profile", taskerController.publicProfile);
+router.get("/lawyers/:tasker_id/availability", taskerController.getAvailability);
+router.get("/tasker/:tasker_id/availability", authMiddleware.commonJwt, taskerController.getAvailability);
+router.put("/tasker/:tasker_id/availability", authMiddleware.commonJwt, taskerController.updateAvailability);
 
 // tasker routes
 router.post("/tasker/signup", taskerController.signUp);
