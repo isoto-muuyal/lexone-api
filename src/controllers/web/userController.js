@@ -942,6 +942,22 @@ exports.userHome = async function (req, res) {
     
 };
 
+exports.saveFcmToken = async function (req, res) {
+    if (!req.body.user_id || !req.body.device_token) {
+        return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
+    }
+    try {
+        const token = req.body.device_token.replace(/\s+/g, '');
+        await User.updateOne(
+            { userId: req.body.user_id, role: "user" },
+            { deviceToken: token, devicePlatform: req.body.device_platform || "web", deviceMode: req.body.device_mode || 0 }
+        );
+        return res.status(200).json({ status_code: 200, message: "Token saved" });
+    } catch (err) {
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
 exports.mobileSignIn = async function (req, res) {
     if (!req.body.mobile || !req.body.device_platform || !req.body.device_mode || !req.body.device_token || !req.body.login_type || !req.body.language_type)  {
         return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });

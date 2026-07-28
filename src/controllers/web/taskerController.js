@@ -1555,12 +1555,13 @@ exports.searchLawyers = async function (req, res) {
 exports.publicProfile = async function (req, res) {
     try {
         const lawyer = await User.findOne({ userId: req.params.tasker_id, role: 'tasker', status: { $ne: 2 } })
-            .select('userId name about location rating image plan verified weekly_windows')
+            .select('userId name about location rating image plan verified')
             .lean();
         if (!lawyer) return res.status(200).json({ status_code: 404, message: 'Lawyer not found' });
         const profileImage = lawyer.image
             ? (process.env.BASE_URL || '') + (process.env.TASKER_MEDIA_URL || '') + lawyer.image
             : '';
+        const avail = await LawyerAvailability.findOne({ tasker_id: req.params.tasker_id }).lean();
         return res.status(200).json({
             status_code: 200,
             user_id: lawyer.userId,
@@ -1571,7 +1572,7 @@ exports.publicProfile = async function (req, res) {
             user_image: profileImage,
             plan: lawyer.plan || 'basic',
             profile_verified: lawyer.verified ? 'true' : 'false',
-            weekly_windows: lawyer.weekly_windows || [],
+            weekly_windows: (avail && avail.weekly_windows) || [],
         });
     } catch (err) {
         return res.status(200).json({ status_code: 500, message: res.__('Something went wrong') });
@@ -1580,12 +1581,29 @@ exports.publicProfile = async function (req, res) {
 
 exports.getAvailability = async function (req, res) {
     try {
-        const lawyer = await User.findOne({ userId: req.params.tasker_id, role: 'tasker' })
-            .select('weekly_windows').lean();
-        if (!lawyer) return res.status(200).json({ status_code: 404, message: 'Lawyer not found' });
-        return res.status(200).json({ status_code: 200, weekly_windows: lawyer.weekly_windows || [] });
+        const avail = await LawyerAvailability.findOne({ tasker_id: req.params.tasker_id }).lean();
+        return res.status(200).json({
+            status_code: 200,
+            weekly_windows: (avail && avail.weekly_windows) || [],
+        });
     } catch (err) {
         return res.status(200).json({ status_code: 500, message: res.__('Something went wrong') });
+    }
+};
+
+exports.saveFcmToken = async function (req, res) {
+    if (!req.body.user_id || !req.body.device_token) {
+        return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
+    }
+    try {
+        const token = req.body.device_token.replace(/\s+/g, '');
+        await User.findOneAndUpdate(
+            { userId: req.body.user_id, role: "tasker" },
+            { deviceToken: token, devicePlatform: req.body.device_platform || "web", deviceMode: req.body.device_mode || 0 }
+        );
+        return res.status(200).json({ status_code: 200, message: "Token saved" });
+    } catch (err) {
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
     }
 };
 

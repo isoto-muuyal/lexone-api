@@ -3,6 +3,8 @@ const CalendarBlock = require("../../models/calendarBlockModel");
 const Appointment = require("../../models/appointmentModel");
 const PaymentTransaction = require("../../models/paymentTransactionModel");
 const Setting = require("../../models/settingModel");
+const User = require("../../models/userModel");
+const fcmService = require("./fcmController");
 
 function sendError(res, statusCode, message) {
     return res.status(statusCode >= 500 ? 500 : 200).json({ status_code: statusCode, message });
@@ -420,12 +422,9 @@ exports.createAppointment = async function (req, res) {
     try {
         const startAt = parseDateParam(req.body.start_at);
         const endAt = parseDateParam(req.body.end_at);
-        const paymentMethod = req.body.payment_method;
 
         if (!startAt || !endAt || startAt >= endAt) return sendError(res, 400, "Invalid appointment time range");
-        if (!["online", "cash"].includes(paymentMethod)) return sendError(res, 400, "Invalid payment method");
         if (!["online", "in-person"].includes(req.body.type)) return sendError(res, 400, "Invalid appointment type");
-        if (typeof req.body.price_amount !== "number" || req.body.price_amount < 0) return sendError(res, 400, "Invalid appointment price");
 
         const availability = await LawyerAvailability.findOne({ tasker_id: req.params.tasker_id });
         if (!availability) return sendError(res, 400, "Lawyer availability is not configured");
@@ -436,13 +435,6 @@ exports.createAppointment = async function (req, res) {
 
         const overlaps = await calendarHasOverlap(req.params.tasker_id, startAt, endAt);
         if (overlaps) return sendError(res, 409, "Slot is no longer available");
-
-        if (paymentMethod === "online") {
-            const appSettings = await Setting.findOne({});
-            if (!appSettings || !appSettings.stripePrivateKey) {
-                return sendError(res, 500, "Stripe is not configured");
-            }
-        }
 
         const appointment = await Appointment.create({
             tasker_id: req.params.tasker_id,
@@ -460,10 +452,10 @@ exports.createAppointment = async function (req, res) {
             link: req.body.link || null,
             location: req.body.location || null,
             notes: req.body.notes || "",
-            payment_method: paymentMethod,
-            payment_status: paymentMethod === "online" ? "pending" : "unpaid",
-            price_amount: req.body.price_amount,
-            currency: req.body.currency || "USD",
+            payment_method: "none",
+            payment_status: "not_required",
+            price_amount: 0,
+            currency: "USD",
         });
 
         await CalendarBlock.create({
@@ -475,31 +467,20 @@ exports.createAppointment = async function (req, res) {
             reason: "Appointment",
         });
 
-        const transaction = await PaymentTransaction.create({
-            appointment_id: String(appointment._id),
-            tasker_id: req.params.tasker_id,
-            client_id: appointment.client_id,
-            method: paymentMethod,
-            status: "pending",
-            amount: appointment.price_amount,
-            currency: appointment.currency,
-            provider: paymentMethod === "online" ? "stripe" : "manual",
-        });
-
-        const payment = {
-            transaction_id: String(transaction._id),
-            provider: transaction.provider,
-            status: transaction.status,
-        };
-
-        if (paymentMethod === "online") {
-            payment.client_secret = await createStripeIntent(appointment, transaction);
+        // Notify the lawyer about the new appointment
+        const lawyer = await User.findOne({ userId: req.params.tasker_id }).select('deviceToken name').lean();
+        if (lawyer && lawyer.deviceToken) {
+            const msgData = { message: { message: `New appointment: ${appointment.title}` } };
+            fcmService.notifyUser(lawyer.deviceToken, {
+                title: "New Appointment",
+                scope: "appointment",
+                message: JSON.stringify(msgData),
+            });
         }
 
         return res.status(200).json({
             status_code: 200,
             appointment: serializeAppointment(appointment),
-            payment,
         });
     } catch (error) {
         return sendError(res, 500, error.message || "Unable to create appointment");
@@ -565,6 +546,19 @@ exports.cancelAppointment = async function (req, res) {
             appointment_id: String(appointment._id),
             source: "appointment",
         });
+
+        // Notify the client if they have a device token
+        if (appointment.client_id) {
+            const client = await User.findOne({ userId: appointment.client_id }).select('deviceToken').lean();
+            if (client && client.deviceToken) {
+                const msgData = { message: { message: `Your appointment "${appointment.title}" has been cancelled.` } };
+                fcmService.notifyUser(client.deviceToken, {
+                    title: "Appointment Cancelled",
+                    scope: "appointment",
+                    message: JSON.stringify(msgData),
+                });
+            }
+        }
 
         return res.status(200).json({ status_code: 200, appointment: serializeAppointment(appointment) });
     } catch (error) {

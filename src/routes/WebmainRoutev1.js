@@ -25,6 +25,7 @@ const logController = require("../controllers/web/logController");
 const calendarRoutes = require("./calendar");
 const clientRoutes = require("./clients");
 const caseRoutes = require("./cases");
+const subscriptionRoutes = require("./subscriptions");
 
 // user routes
 router.post("/user/emailexist", userController.emailExists);
@@ -38,6 +39,7 @@ router.post("/user/checkresetpasswordtoken", userController.checkResetpasswordTo
 router.post("/user/profile", userController.userProfile);
 router.post("/user/resetpassword", authMiddleware.userJwt, userController.resetPassword);
 router.post("/user/signout", authMiddleware.userJwt, userController.signOut);
+router.post("/user/fcm-token", authMiddleware.userJwt, userController.saveFcmToken);
 router.post("/user/deactivateaccount", authMiddleware.userJwt, userController.deactivateAccount);
 router.post("/user/deleteaccount", authMiddleware.userJwt, userController.deleteAccount);
 router.post('/user/home', userController.userHome);
@@ -71,10 +73,6 @@ router.post("/user/createchat", authMiddleware.userJwt, chatController.createUse
 
 router.get("/lawyers/search", taskerController.searchLawyers);
 router.get("/lawyers/:tasker_id/profile", taskerController.publicProfile);
-router.get("/lawyers/:tasker_id/availability", taskerController.getAvailability);
-router.get("/tasker/:tasker_id/availability", authMiddleware.commonJwt, taskerController.getAvailability);
-router.put("/tasker/:tasker_id/availability", authMiddleware.commonJwt, taskerController.updateAvailability);
-
 // tasker routes
 router.post("/tasker/signup", taskerController.signUp);
 router.post("/tasker/signin", taskerController.signIn);
@@ -83,6 +81,7 @@ router.post("/tasker/forgotpassword", taskerController.forgotPassword);
 router.post("/tasker/profile", authMiddleware.taskerJwt, taskerController.userProfile);
 router.post("/tasker/resetpassword", authMiddleware.taskerJwt, taskerController.resetPassword);
 router.post("/tasker/signout", authMiddleware.signoutJwt, taskerController.signOut);
+router.post("/tasker/fcm-token", authMiddleware.taskerJwt, taskerController.saveFcmToken);
 router.post("/tasker/deactivateaccount", authMiddleware.taskerJwt, taskerController.deactivateAccount);
 router.post("/tasker/deleteaccount", authMiddleware.taskerJwt, taskerController.deleteAccount);
 router.post("/tasker/addservice", authMiddleware.taskerJwt, serviceController.addService);
@@ -160,6 +159,7 @@ router.get("/adminnotifications/:role/:platform/:offset/:limit", authMiddleware.
 router.use("/", calendarRoutes);
 router.use("/", clientRoutes);
 router.use("/", caseRoutes);
+router.use("/", subscriptionRoutes);
 
 
 module.exports = router;
