@@ -111,6 +111,7 @@ router.get("/despacho/roster", authMiddleware.despachoJwt, despachoController.ro
 router.post("/despacho/assistantsignin", authMiddleware.despachoJwt, despachoController.assistantSignIn);
 router.post("/despacho/lawyersignin", authMiddleware.despachoJwt, despachoController.lawyerSignIn);
 router.post("/despacho/addlawyer", authMiddleware.despachoJwt, upload.array("files", 5), despachoController.addLawyer);
+router.put("/despacho/profile", authMiddleware.despachoJwt, despachoController.updateProfile);
 
 // admin routes
 router.post("/admin/signin", adminAuthController.signIn);

@@ -1,6 +1,13 @@
+const path = require("path");
+const multer = require("multer");
 const Case = require("../../models/caseModel");
 const User = require("../../models/userModel");
 const { getScopeTaskerIds } = require("../../utils/despachoScope");
+const s3 = require("../../utils/s3");
+const { nanoid } = require("nanoid");
+
+// Memory storage for S3-bound document uploads (25 MB limit)
+const docUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 25 * 1024 * 1024 } });
 
 function sendError(res, statusCode, message) {
     return res.status(statusCode >= 500 ? 500 : 200).json({ status_code: statusCode, message });
@@ -31,6 +38,8 @@ function serializeCase(cas) {
         client_name: item.client_name,
         description: item.description,
         status: item.status,
+        settlement_notes: item.settlement_notes || "",
+        closed_at: item.closed_at ? formatDate(new Date(item.closed_at)) : null,
         created_date: formatDate(new Date(item.created_date)),
         documents: (item.documents || []).map(serializeDocument),
         activities: (item.activities || []).map(serializeActivity),
@@ -91,6 +100,41 @@ exports.getCase = async function (req, res) {
         return res.status(200).json({ status_code: 200, case: serializeCase(cas) });
     } catch (error) {
         return sendError(res, 500, "Unable to load case");
+    }
+};
+
+const TERMINAL_STATUSES = ["settled", "completed"];
+
+exports.updateCase = async function (req, res) {
+    try {
+        if (!req.body.tasker_id) return sendError(res, 400, "tasker_id is required");
+
+        const taskerIds = await getScopeTaskerIds(req.body.tasker_id);
+        const cas = await Case.findOne({
+            _id: req.params.case_id,
+            $or: [{ tasker_id: { $in: taskerIds } }, { assigned_tasker_ids: req.body.tasker_id }],
+        });
+        if (!cas) return sendError(res, 404, "Case not found");
+
+        const VALID_STATUSES = ["started", "accepted", "pending", "settled", "completed"];
+        if (req.body.status !== undefined) {
+            if (!VALID_STATUSES.includes(req.body.status)) {
+                return sendError(res, 400, "Invalid status value");
+            }
+            cas.status = req.body.status;
+            if (TERMINAL_STATUSES.includes(req.body.status) && !cas.closed_at) {
+                cas.closed_at = new Date();
+            } else if (!TERMINAL_STATUSES.includes(req.body.status)) {
+                cas.closed_at = null;
+            }
+        }
+        if (req.body.description !== undefined) cas.description = req.body.description;
+        if (req.body.settlement_notes !== undefined) cas.settlement_notes = req.body.settlement_notes;
+
+        await cas.save();
+        return res.status(200).json({ status_code: 200, case: serializeCase(cas) });
+    } catch (error) {
+        return sendError(res, 500, "Unable to update case");
     }
 };
 
@@ -213,6 +257,8 @@ exports.deleteActivity = async function (req, res) {
     }
 };
 
+exports.docUpload = docUpload;
+
 exports.uploadDocument = async function (req, res) {
     try {
         if (!req.file) return sendError(res, 400, "No file uploaded");
@@ -226,23 +272,48 @@ exports.uploadDocument = async function (req, res) {
             ? Math.max(...sameType.map((d) => d.version)) + 1
             : 1;
 
-        const fileUrl = `${process.env.BASE_URL}${process.env.DOCS_MEDIA_URL}${req.file.filename}`;
+        const s3Key = `cases/${req.params.case_id}/${Date.now()}_${nanoid(8)}`;
+        await s3.upload(s3Key, req.file.buffer, req.file.mimetype);
 
-        const newDocument = {
+        cas.documents.push({
             type: req.body.doc_type,
             version: nextVersion,
             file_name: req.file.originalname,
-            file_url: fileUrl,
+            file_url: s3Key,
             file_size_bytes: req.file.size || 0,
+            storage: 's3',
             date: new Date(),
-        };
-
-        cas.documents.push(newDocument);
+        });
         await cas.save();
 
         const savedDocument = cas.documents[cas.documents.length - 1];
         return res.status(200).json({ status_code: 200, document: serializeDocument(savedDocument) });
     } catch (error) {
         return sendError(res, 500, "Unable to upload document");
+    }
+};
+
+exports.downloadDocument = async function (req, res) {
+    try {
+        const taskerIds = await getScopeTaskerIds(req.query.tasker_id || req.body.tasker_id);
+        const cas = await Case.findOne({
+            _id: req.params.case_id,
+            $or: [{ tasker_id: { $in: taskerIds } }, { assigned_tasker_ids: req.query.tasker_id }],
+        });
+        if (!cas) return sendError(res, 404, "Case not found");
+
+        const doc = cas.documents.id(req.params.doc_id);
+        if (!doc) return sendError(res, 404, "Document not found");
+
+        if (doc.storage === 's3') {
+            const url = await s3.getSignedDownloadUrl(doc.file_url, doc.file_name);
+            return res.redirect(url);
+        }
+
+        // Legacy: local file — serve directly
+        const localPath = path.join(__dirname, '../../public/documents', path.basename(doc.file_url));
+        return res.download(localPath, doc.file_name);
+    } catch (error) {
+        return sendError(res, 500, "Unable to download document");
     }
 };

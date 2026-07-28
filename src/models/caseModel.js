@@ -4,9 +4,10 @@ const Schema = mongoose.Schema;
 const caseDocumentSchema = new Schema({
     type: { type: String, default: "" },
     version: { type: Number, required: true },
-    file_name: { type: String, required: true },
-    file_url: { type: String, required: true },
+    file_name: { type: String, required: true },   // original filename for display/download
+    file_url: { type: String, required: true },    // S3 key (storage:'s3') or legacy local URL
     file_size_bytes: { type: Number, default: 0 },
+    storage: { type: String, enum: ['local', 's3'], default: 'local' },
     date: { type: Date, default: Date.now },
 });
 
@@ -24,7 +25,9 @@ const caseSchema = new Schema({
     client_name: { type: String, default: "" },
     reference_id: { type: String, default: "" },
     description: { type: String, default: "" },
-    status: { type: String, enum: ["started", "accepted", "completed", "pending"], default: "started" },
+    status: { type: String, enum: ["started", "accepted", "pending", "settled", "completed"], default: "started" },
+    settlement_notes: { type: String, default: "" },
+    closed_at: { type: Date, default: null },
     created_date: { type: Date, default: Date.now },
     documents: [caseDocumentSchema],
     activities: [caseActivitySchema],

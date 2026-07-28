@@ -1,4 +1,5 @@
 const { v4: uuidv4 } = require('uuid');
+const bcrypt = require('bcrypt');
 
 // models
 const User = require('../../models/userModel');
@@ -6,6 +7,39 @@ const Setting = require('../../models/settingModel');
 
 // auth middleware
 const userAuth = require("../../middlewares/auth");
+
+exports.updateProfile = async function (req, res) {
+    if (!req.despachoId) return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
+    try {
+        const despacho = await User.findOne({ userId: req.despachoId, role: "despacho" });
+        if (!despacho) return res.status(200).json({ status_code: 404, message: res.__("Not found") });
+
+        if (req.body.name)          despacho.name = req.body.name.trim();
+        if (req.body.contact_name)  despacho.contactName = req.body.contact_name.trim();
+        if (req.body.office_address) despacho.officeAddress = req.body.office_address.trim();
+
+        // Password change requires the current password for verification
+        if (req.body.new_password) {
+            if (!req.body.current_password) {
+                return res.status(200).json({ status_code: 400, message: res.__("Current password is required") });
+            }
+            const valid = await bcrypt.compare(req.body.current_password, despacho.password);
+            if (!valid) return res.status(200).json({ status_code: 400, message: res.__("Current password is incorrect") });
+            despacho.password = req.body.new_password;
+        }
+
+        await despacho.save();
+        return res.status(200).json({
+            status_code: 200,
+            name: despacho.name,
+            contact_name: despacho.contactName,
+            office_address: despacho.officeAddress,
+            email: despacho.email,
+        });
+    } catch (error) {
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
 
 exports.signUp = async function (req, res) {
     if (!req.body.contact_name || !req.body.contact_email || !req.body.password || !req.body.pin || !req.body.address || !req.body.office_address) {
