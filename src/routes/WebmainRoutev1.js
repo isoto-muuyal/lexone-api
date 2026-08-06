@@ -22,6 +22,7 @@ const reviewController = require("../controllers/web/reviewController");
 const paymentController = require("../controllers/web/paymentController");
 const chatController = require("../controllers/web/chatController");
 const logController = require("../controllers/web/logController");
+const agentController = require("../controllers/web/agentController");
 const calendarRoutes = require("./calendar");
 const clientRoutes = require("./clients");
 const caseRoutes = require("./cases");
@@ -72,6 +73,7 @@ router.post("/user/createchat", authMiddleware.userJwt, chatController.createUse
 
 
 router.get("/lawyers/search", taskerController.searchLawyers);
+router.post("/lawyers/agent", agentController.chat);
 router.get("/lawyers/:tasker_id/profile", taskerController.publicProfile);
 // tasker routes
 router.post("/tasker/signup", taskerController.signUp);

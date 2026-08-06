@@ -18,6 +18,8 @@ let userSchema = new Schema({
     despachoId: { type: String, required: false, index: true }, // set on tasker docs added by a despacho
     maxSeats: { type: Number, required: false, default: 10 }, // despacho lawyer seat cap
     areasOfExpertise: { type: [String], default: [] }, // tasker (lawyer) field
+    categoryIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Categories' }], default: [] }, // tasker: real category refs for AI agent matching
+    tags: { type: [String], default: [] }, // tasker: free-form search keywords for AI agent matching
     weekly_windows: { type: [{ day_of_week: Number, start_time: String, end_time: String }], default: [] }, // tasker availability blocks per day
     credentialDocuments: { type: [{
         type: { type: String, default: "" },
