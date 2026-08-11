@@ -49,6 +49,10 @@ async function callGemini({ systemInstruction, history, message, responseSchema 
     return text;
 }
 
+function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function resolveCategoryIds(categoryNames, categories) {
     const normalize = (s) => (s || "").toLowerCase().trim();
     const wanted = (categoryNames || []).map(normalize);
@@ -60,13 +64,20 @@ function resolveCategoryIds(categoryNames, categories) {
         .map((cat) => cat._id);
 }
 
-async function findRankedLawyers({ categoryIds, tags }) {
+async function findRankedLawyers({ categoryIds, tags, userLocation }) {
     const orConditions = [];
     if (categoryIds.length > 0) orConditions.push({ categoryIds: { $in: categoryIds } });
     if (tags.length > 0) orConditions.push({ tags: { $in: tags.map((t) => t.toLowerCase()) } });
 
     const match = { role: "tasker", status: 1 };
     if (orConditions.length > 0) match.$or = orConditions;
+
+    // City match is a soft ranking boost, not a hard filter — with few lawyers
+    // per city, excluding non-matching ones outright would often return nothing.
+    const cityRegex = userLocation ? new RegExp(escapeRegex(userLocation), "i") : null;
+    const locationMatchField = {
+        locationMatch: cityRegex ? { $cond: [{ $regexMatch: { input: { $ifNull: ["$location", ""] }, regex: cityRegex } }, 1, 0] } : { $literal: 0 },
+    };
 
     const pipeline = [
         { $match: match },
@@ -87,9 +98,10 @@ async function findRankedLawyers({ categoryIds, tags }) {
                 planRank: { $switch: { branches: [{ case: { $eq: ["$plan", "pro"] }, then: 3 }, { case: { $eq: ["$plan", "basic"] }, then: 2 }], default: 1 } },
                 experience: { $size: { $ifNull: ["$credentialDocuments", []] } },
                 ratingNum: { $convert: { input: "$rating", to: "double", onError: 0, onNull: 0 } },
+                ...locationMatchField,
             },
         },
-        { $sort: { planRank: -1, experience: -1, ratingNum: -1, caseCount: -1 } },
+        { $sort: { planRank: -1, locationMatch: -1, experience: -1, ratingNum: -1, caseCount: -1 } },
         { $limit: 5 },
         { $project: { userId: 1, name: 1, about: 1, rating: 1, location: 1, image: 1, plan: 1 } },
     ];
@@ -104,9 +116,10 @@ async function findRankedLawyers({ categoryIds, tags }) {
                 $addFields: {
                     planRank: { $switch: { branches: [{ case: { $eq: ["$plan", "pro"] }, then: 3 }, { case: { $eq: ["$plan", "basic"] }, then: 2 }], default: 1 } },
                     ratingNum: { $convert: { input: "$rating", to: "double", onError: 0, onNull: 0 } },
+                    ...locationMatchField,
                 },
             },
-            { $sort: { planRank: -1, ratingNum: -1 } },
+            { $sort: { planRank: -1, locationMatch: -1, ratingNum: -1 } },
             { $limit: 5 },
             { $project: { userId: 1, name: 1, about: 1, rating: 1, location: 1, image: 1, plan: 1 } },
         ]);
@@ -131,6 +144,7 @@ exports.chat = async function (req, res) {
     try {
         const message = (req.body.message || "").trim();
         const history = Array.isArray(req.body.history) ? req.body.history : [];
+        const userLocation = (req.body.location || "").trim();
 
         if (!message) {
             return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
@@ -173,7 +187,7 @@ Si la necesidad es clara, pon needs_clarification en false, deja clarifying_ques
 
         const categoryIds = resolveCategoryIds(intent.category_names, categories);
         const tags = intent.tags || [];
-        const lawyers = await findRankedLawyers({ categoryIds, tags });
+        const lawyers = await findRankedLawyers({ categoryIds, tags, userLocation });
         const formatted = formatLawyers(lawyers);
 
         let reply;

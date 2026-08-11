@@ -224,6 +224,7 @@ exports.signIn = async function (req, res) {
                 mobile: userDetails.mobile,
                 user_image: profileImage,
                 type: userDetails.role,
+                location: userDetails.location || "",
             });
         }
         catch (err) {
@@ -524,6 +525,9 @@ exports.userProfile = async function (req, res) {
             if (req.body.mobile)
                 userDetails.mobile = req.body.mobile;
 
+            if (req.body.location)
+                userDetails.location = req.body.location;
+
             if (req.body.chat_notification)
                 userDetails.chatNotification = req.body.chat_notification;
 
@@ -545,7 +549,7 @@ exports.userProfile = async function (req, res) {
                 userDetails.languageType = req.body.language_type;
             }
 
-            if (req.body.name || req.body.mobile || req.body.chat_notification || req.body.booking_notification || req.body.booking_email || req.body.payment_email || req.body.device_token || req.body.language_type) {
+            if (req.body.name || req.body.mobile || req.body.location || req.body.chat_notification || req.body.booking_notification || req.body.booking_email || req.body.payment_email || req.body.device_token || req.body.language_type) {
                 //await userDetails.save();
                 let mobileExist = await User.findOne({ mobile: req.body.mobile });
                 console.log("mobile exist"+mobileExist);
@@ -569,6 +573,7 @@ exports.userProfile = async function (req, res) {
                 email: userDetails.email,
                 language_type: userDetails.languageType,
                 mobile: (userDetails.mobile) ? userDetails.mobile : "",
+                location: userDetails.location || "",
                 user_image: profileImage,
                 chat_notification: userDetails.chatNotification,
                 booking_notification: userDetails.bookingNotification,
