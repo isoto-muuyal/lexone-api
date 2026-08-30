@@ -1,9 +1,13 @@
+const OpenAI = require("openai");
 const User = require("../../models/userModel");
 const Category = require("../../models/categoryModel");
 
-const GEMINI_URL = (model) => `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${process.env.GEMINI_KEY}`;
+const MODEL_NAME = process.env.OPENAI_MODEL;
 
-const PLAN_RANK = { pro: 3, basic: 2, trial: 1 };
+const openaiClient = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+    baseURL: process.env.OPENAI_API_BASE,
+});
 
 const INTENT_SCHEMA = {
     type: "OBJECT",
@@ -16,35 +20,22 @@ const INTENT_SCHEMA = {
     required: ["needs_clarification", "category_names", "tags"],
 };
 
-async function callGemini({ systemInstruction, history, message, responseSchema }) {
-    const model = process.env.GEMINI_MODEL || "gemini-2.0-flash";
-    const contents = [
-        ...(history || []).map((turn) => ({ role: turn.role === "model" ? "model" : "user", parts: [{ text: turn.text }] })),
-        { role: "user", parts: [{ text: message }] },
+async function callModel({ systemInstruction, history, message, responseSchema }) {
+    const messages = [
+        { role: "system", content: systemInstruction },
+        ...(history || []).map((turn) => ({ role: turn.role === "model" ? "assistant" : "user", content: turn.text })),
+        { role: "user", content: message },
     ];
 
-    const body = {
-        contents,
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        generationConfig: responseSchema
-            ? { responseMimeType: "application/json", responseSchema }
-            : {},
-    };
-
-    const response = await fetch(GEMINI_URL(model), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+    const completion = await openaiClient.chat.completions.create({
+        model: MODEL_NAME,
+        messages,
+        ...(responseSchema ? { response_format: { type: "json_object" } } : {}),
     });
 
-    if (!response.ok) {
-        throw new Error(`Gemini error ${response.status}: ${await response.text()}`);
-    }
-
-    const data = await response.json();
-    const text = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+    const text = completion && completion.choices && completion.choices[0] && completion.choices[0].message && completion.choices[0].message.content;
     if (!text) {
-        throw new Error("Gemini response missing text");
+        throw new Error("OpenAI response missing text");
     }
     return text;
 }
@@ -161,7 +152,7 @@ Si la necesidad es clara, pon needs_clarification en false, deja clarifying_ques
 
         let intent;
         try {
-            const intentText = await callGemini({
+            const intentText = await callModel({
                 systemInstruction: intentSystemPrompt,
                 history,
                 message,
@@ -169,7 +160,7 @@ Si la necesidad es clara, pon needs_clarification en false, deja clarifying_ques
             });
             intent = JSON.parse(intentText);
         } catch (err) {
-            console.log("Gemini intent extraction failed:", err.message);
+            console.log("OpenAI intent extraction failed:", err.message);
             return res.status(200).json({
                 status_code: 200,
                 type: "question",
@@ -195,14 +186,14 @@ Si la necesidad es clara, pon needs_clarification en false, deja clarifying_ques
             const summarySystemPrompt = `Eres un asistente conversacional en español para LexOne. A continuación tienes una lista de abogados encontrados en la base de datos (formato JSON). Escribe un mensaje breve y amable en español presentando estos resultados al usuario.
 Reglas estrictas: SOLO puedes mencionar abogados que aparecen en la lista proporcionada. No inventes nombres, especialidades ni datos que no estén en la lista. Si la lista está vacía, dilo con honestidad.
 Lista de abogados: ${JSON.stringify(formatted)}`;
-            reply = await callGemini({
+            reply = await callModel({
                 systemInstruction: summarySystemPrompt,
                 history,
                 message,
                 responseSchema: null,
             });
         } catch (err) {
-            console.log("Gemini summary generation failed:", err.message);
+            console.log("OpenAI summary generation failed:", err.message);
             reply = formatted.length > 0
                 ? `Encontré ${formatted.length} abogado(s) que podrían ayudarte con tu situación.`
                 : "No encontré abogados disponibles en este momento para tu situación específica.";
