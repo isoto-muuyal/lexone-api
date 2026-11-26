@@ -1,4 +1,5 @@
 const Setting = require('../../models/settingModel');
+const Subscription = require('../../models/subscriptionModel');
 const fs = require('fs');
 
 // models
@@ -318,15 +319,26 @@ exports.setUserPlan = async function (req, res) {
 
 exports.getPricing = async function (req, res) {
     try {
-        const appSettings = await Setting.findOne({});
+        const s = await Setting.findOne({});
         return res.status(200).json({
             status_code: 200,
-            basic_plan_price: appSettings.basicPlanPrice || "0",
-            pro_plan_price: appSettings.proPlanPrice || "0",
-            lawyer_seat_price: appSettings.lawyerSeatPrice || "0",
-            trial_days: appSettings.trialDays || 30,
-            basic_storage_limit_mb: appSettings.basicStorageLimitMB || 500,
-            pro_storage_limit_mb: appSettings.proStorageLimitMB || 5120,
+            basic_plan_price: s.basicPlanPrice || "0",
+            pro_plan_price: s.proPlanPrice || "0",
+            lawyer_seat_price: s.lawyerSeatPrice || "0",
+            trial_days: s.trialDays || 30,
+            basic_storage_limit_mb: s.basicStorageLimitMB || 500,
+            pro_storage_limit_mb: s.proStorageLimitMB || 5120,
+            // Stripe Price IDs
+            stripe_basic_monthly_price_id:   s.stripeBasicMonthlyPriceId   || '',
+            stripe_basic_annual_price_id:    s.stripeBasicAnnualPriceId    || '',
+            stripe_pro_monthly_price_id:     s.stripeProMonthlyPriceId     || '',
+            stripe_pro_annual_price_id:      s.stripeProAnnualPriceId      || '',
+            stripe_despacho_monthly_price_id: s.stripeDespahoMonthlyPriceId || '',
+            // PayPal Plan IDs
+            paypal_basic_monthly_plan_id:    s.paypalBasicMonthlyPlanId    || '',
+            paypal_pro_monthly_plan_id:      s.paypalProMonthlyPlanId      || '',
+            paypal_despacho_monthly_plan_id: s.paypalDespachoMonthlyPlanId || '',
+            paypal_mode: s.paypalMode || 'sandbox',
         });
     } catch (error) {
         console.log(error);
@@ -343,6 +355,25 @@ exports.updatePricing = async function (req, res) {
         if (req.body.trial_days !== undefined) update.trialDays = parseInt(req.body.trial_days);
         if (req.body.basic_storage_limit_mb !== undefined) update.basicStorageLimitMB = parseInt(req.body.basic_storage_limit_mb);
         if (req.body.pro_storage_limit_mb !== undefined) update.proStorageLimitMB = parseInt(req.body.pro_storage_limit_mb);
+        // Stripe price IDs
+        const stripeFields = [
+            ['stripe_basic_monthly_price_id',    'stripeBasicMonthlyPriceId'],
+            ['stripe_basic_annual_price_id',     'stripeBasicAnnualPriceId'],
+            ['stripe_pro_monthly_price_id',      'stripeProMonthlyPriceId'],
+            ['stripe_pro_annual_price_id',       'stripeProAnnualPriceId'],
+            ['stripe_despacho_monthly_price_id', 'stripeDespahoMonthlyPriceId'],
+        ];
+        stripeFields.forEach(([body, model]) => { if (req.body[body] !== undefined) update[model] = req.body[body]; });
+        // PayPal plan IDs
+        const ppFields = [
+            ['paypal_basic_monthly_plan_id',    'paypalBasicMonthlyPlanId'],
+            ['paypal_pro_monthly_plan_id',      'paypalProMonthlyPlanId'],
+            ['paypal_despacho_monthly_plan_id', 'paypalDespachoMonthlyPlanId'],
+            ['paypal_client_id',                'paypalClientId'],
+            ['paypal_client_secret',            'paypalClientSecret'],
+            ['paypal_mode',                     'paypalMode'],
+        ];
+        ppFields.forEach(([body, model]) => { if (req.body[body] !== undefined) update[model] = req.body[body]; });
 
         const appSettings = await Setting.findOneAndUpdate({}, update, { new: true });
         return res.status(200).json({

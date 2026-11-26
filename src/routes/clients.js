@@ -8,6 +8,8 @@ router.use(authMiddleware.commonJwt);
 
 router.get("/tasker/clients/:tasker_id", clientController.listClients);
 router.get("/tasker/clients/:tasker_id/:client_id", clientController.getClient);
+router.post("/tasker/clients", clientController.createClient);
+router.put("/tasker/clients/:tasker_id/:client_id", clientController.updateClient);
 router.put("/tasker/clients/:client_id/notes", clientController.updateClientNotes);
 
 module.exports = router;

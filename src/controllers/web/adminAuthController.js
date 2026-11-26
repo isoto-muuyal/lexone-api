@@ -23,7 +23,7 @@ exports.signIn = async function (req, res) {
         return res.status(200).json({
             status_code: 200,
             user_id: admin.userId,
-            access_token: userAuth.createJwt(admin),
+            access_token: userAuth.createJwt(admin, { expiresIn: '1h' }),
             name: admin.name,
             email: admin.email,
             type: admin.role,

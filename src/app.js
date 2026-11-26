@@ -29,6 +29,9 @@ app.use(i18n.init);
 // enables cross-origin resource sharing
 app.use(cors());
 
+// Stripe webhook needs raw body — must be registered BEFORE body-parsers
+app.use('/web/api/v1/subscription/stripe/webhook', express.raw({ type: 'application/json' }));
+
 // parse requests of content-type: application/x-www-form-urlencoded
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
@@ -39,8 +42,7 @@ app.set('port', process.env.API_PORT || 3000);
 // security middleware
 app.use(helmet());
 
-// serve uploaded case documents
-app.use(process.env.DOCS_MEDIA_URL || "/media/documents/", express.static(path.join(__dirname, "public", "documents")));
+// Case documents are served via signed S3 URLs (see GET /tasker/cases/:id/documents/:doc_id/download)
 
 // serve uploaded banner images
 app.use(process.env.BANNERS_MEDIA_URL || "/media/banners/", express.static(path.join(__dirname, "public", "banners")));

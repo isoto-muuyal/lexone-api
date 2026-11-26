@@ -58,7 +58,7 @@ exports.signUp = async function (req, res) {
             }
             userData.deviceMode = req.body.device_mode;
             userData.devicePlatform = req.body.device_platform;
-            userData.location = req.body.location.replace(/\s+/g, '');
+            userData.location = String(req.body.location).trim();
             userData.plan = "trial";
             const trialDays = (appSettings && appSettings.trialDays) || 30;
             userData.trialEndsAt = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000);
@@ -181,7 +181,7 @@ exports.socialSignIn = async function (req, res) {
                 userData.password = req.body.password;
                 userData.deviceMode = req.body.device_mode;
                 userData.devicePlatform = req.body.device_platform;
-                userData.location = req.body.location ? req.body.location.replace(/\s+/g, '') : "";
+                userData.location = req.body.location ? String(req.body.location).trim() : "";
 
                 if (req.body.device_token) {
                     userData.deviceToken = req.body.device_token.replace(/\s+/g, '');

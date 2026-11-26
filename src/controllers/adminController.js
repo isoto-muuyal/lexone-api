@@ -15,7 +15,8 @@ exports.appDefaults = async function (req, res) {
 
         let appSettings = await Setting.findOne({});
 
-        var host = req.headers['accept-language']; 
+        // Default when the header is missing (curl, health checks) instead of crashing on .charAt
+        var host = req.headers['accept-language'] || 'en';
         var lang = host.charAt(0).toUpperCase()+ host.substr(1).toLowerCase();
         
         var langName = "guideLine"+lang;

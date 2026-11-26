@@ -55,7 +55,7 @@ exports.signUp = async function (req, res) {
             }
             userData.deviceMode = req.body.device_mode;
             userData.devicePlatform = req.body.device_platform;
-            userData.location = req.body.location.replace(/\s+/g, '');
+            userData.location = String(req.body.location).trim();
             let user = new User(userData);
             await user.save(function (error, userDetails) {
                 if (!error) {

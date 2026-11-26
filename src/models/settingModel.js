@@ -54,6 +54,20 @@ let settingSchema = new Schema({
 	trialDays: { type: Number, required: false, default: 30 }, // length of tasker free trial
 	basicStorageLimitMB: { type: Number, required: false, default: 500 },
 	proStorageLimitMB: { type: Number, required: false, default: 5120 },
+	// Stripe Subscription Price IDs (create in Stripe dashboard, paste here)
+	stripeBasicMonthlyPriceId:   { type: String, default: '' },
+	stripeBasicAnnualPriceId:    { type: String, default: '' },
+	stripeProMonthlyPriceId:     { type: String, default: '' },
+	stripeProAnnualPriceId:      { type: String, default: '' },
+	stripeDespahoMonthlyPriceId: { type: String, default: '' },
+	stripeWebhookSecret:         { type: String, default: '' },
+	// PayPal Subscription Plan IDs (create in PayPal developer dashboard, paste here)
+	paypalBasicMonthlyPlanId:    { type: String, default: '' },
+	paypalProMonthlyPlanId:      { type: String, default: '' },
+	paypalDespachoMonthlyPlanId: { type: String, default: '' },
+	paypalClientId:              { type: String, default: '' },
+	paypalClientSecret:          { type: String, default: '' },
+	paypalMode:                  { type: String, enum: ['sandbox', 'live'], default: 'sandbox' },
 }, { timestamps: true });
 
 // exports model

@@ -115,6 +115,9 @@ exports.adminJwt = async function (req, res, next) {
         if (decodedJWT.userRole !== "admin") {
             return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
         }
+        if (!decodedJWT.exp) {
+            return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+        }
         let userDetails = await User.findOne({ userId: decodedJWT.userId });
         if (!userDetails || userDetails.status === 0) {
             return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
@@ -148,14 +151,16 @@ exports.commonJwt = async function (req, res, next) {
     }
 };
 
-exports.createJwt = function (userInfo) {
+exports.createJwt = function (userInfo, options) {
     if(userInfo.status == '0')
         return 401;
 
     if (userInfo.name && userInfo.id && userInfo.role) {
-        // return jwt.sign({ "userName": userInfo.name, "userId": userInfo.userId, "userRole": userInfo.role }, process.env.JWT_SECRET, {});
-        return jwt.sign({ "userName": userInfo.name, "userId": userInfo.userId, "userRole": userInfo.role, "deviceToken": userInfo.deviceToken }, PRIV_KEY, { algorithm: 'RS256' });
-       
+        const signOptions = { algorithm: 'RS256' };
+        if (options && options.expiresIn) {
+            signOptions.expiresIn = options.expiresIn;
+        }
+        return jwt.sign({ "userName": userInfo.name, "userId": userInfo.userId, "userRole": userInfo.role, "deviceToken": userInfo.deviceToken }, PRIV_KEY, signOptions);
     }
 };
 
