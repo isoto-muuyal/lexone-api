@@ -32,7 +32,8 @@ applyEntitlements(WebmainRoutev1, "/web/api/v1");
 app.use(i18n.init);
 
 // enables cross-origin resource sharing
-app.use(cors());
+// Expose the entitlement header so the web app (different origin) can read it. See Paywall.md
+app.use(cors({ exposedHeaders: ["X-Feature-Access"] }));
 
 // Stripe webhook needs raw body — must be registered BEFORE body-parsers
 app.use('/web/api/v1/subscription/stripe/webhook', express.raw({ type: 'application/json' }));

@@ -6,6 +6,32 @@ const Setting = require("../../models/settingModel");
 const User = require("../../models/userModel");
 const fcmService = require("./fcmController");
 
+// Used when a lawyer has not configured availability yet: Monday-Friday, 09:00-17:00.
+const DEFAULT_TIMEZONE = "America/Mexico_City";
+const DEFAULT_WEEKLY_WINDOWS = [1, 2, 3, 4, 5].map((day) => ({
+    day_of_week: day,
+    start_time: "09:00",
+    end_time: "17:00",
+    enabled: true,
+}));
+
+/** Returns the lawyer's availability, or the 9-5 weekday default when none is configured. */
+function effectiveAvailability(availability, taskerId) {
+    if (availability && Array.isArray(availability.weekly_windows) && availability.weekly_windows.length > 0) {
+        return availability;
+    }
+    return {
+        tasker_id: taskerId,
+        timezone: (availability && availability.timezone) || DEFAULT_TIMEZONE,
+        slot_duration_minutes: (availability && availability.slot_duration_minutes) || 60,
+        buffer_minutes: (availability && availability.buffer_minutes) || 0,
+        min_notice_minutes: availability && availability.min_notice_minutes != null ? availability.min_notice_minutes : 120,
+        booking_window_days: (availability && availability.booking_window_days) || 60,
+        weekly_windows: DEFAULT_WEEKLY_WINDOWS,
+        is_default: true,
+    };
+}
+
 function sendError(res, statusCode, message) {
     return res.status(statusCode >= 500 ? 500 : 200).json({ status_code: statusCode, message });
 }
@@ -195,18 +221,8 @@ async function createStripeIntent(appointment, transaction) {
 
 exports.getAvailability = async function (req, res) {
     try {
-        let availability = await LawyerAvailability.findOne({ tasker_id: req.params.tasker_id });
-        if (!availability) {
-            availability = {
-                tasker_id: req.params.tasker_id,
-                timezone: "America/New_York",
-                slot_duration_minutes: 60,
-                buffer_minutes: 0,
-                min_notice_minutes: 120,
-                booking_window_days: 60,
-                weekly_windows: [],
-            };
-        }
+        const stored = await LawyerAvailability.findOne({ tasker_id: req.params.tasker_id });
+        const availability = effectiveAvailability(stored, req.params.tasker_id);
         return res.status(200).json({ status_code: 200, availability });
     } catch (error) {
         return sendError(res, 500, "Unable to load availability");
@@ -314,15 +330,10 @@ exports.availableSlots = async function (req, res) {
             return sendError(res, 400, "Invalid from/to date range");
         }
 
-        const availability = await LawyerAvailability.findOne({ tasker_id: req.params.tasker_id });
-        if (!availability || !Array.isArray(availability.weekly_windows) || availability.weekly_windows.length === 0) {
-            return res.status(200).json({
-                status_code: 200,
-                timezone: availability ? availability.timezone : "America/New_York",
-                slot_duration_minutes: availability ? availability.slot_duration_minutes : 60,
-                slots: [],
-            });
-        }
+        // include_booked=1 also returns taken slots with status "booked" (for calendar UIs).
+        const includeBooked = ["1", "true"].includes(String(req.query.include_booked));
+        const stored = await LawyerAvailability.findOne({ tasker_id: req.params.tasker_id });
+        const availability = effectiveAvailability(stored, req.params.tasker_id);
 
         const now = new Date();
         const minStart = new Date(now.getTime() + (availability.min_notice_minutes * 60000));
@@ -367,16 +378,19 @@ exports.availableSlots = async function (req, res) {
                     const blocked = blocks.some((block) => overlapsRange(slotStart, slotEnd, block.start_at, block.end_at));
                     const booked = appointments.some((appointment) => overlapsRange(slotStart, slotEnd, appointment.start_at, appointment.end_at));
 
-                    if (!outsideBookingRules && !blocked && !booked) {
+                    const taken = blocked || booked;
+                    if (!outsideBookingRules && (!taken || includeBooked)) {
                         const startParts = getZonedParts(slotStart, availability.timezone);
                         const endParts = getZonedParts(slotEnd, availability.timezone);
-                        slots.push({
+                        const slot = {
                             start_at: slotStart.toISOString(),
                             end_at: slotEnd.toISOString(),
                             local_date: localDateToString({ year: startParts.year, month: startParts.month, day: startParts.day }),
                             local_start_time: `${String(startParts.hour).padStart(2, "0")}:${String(startParts.minute).padStart(2, "0")}`,
                             local_end_time: `${String(endParts.hour).padStart(2, "0")}:${String(endParts.minute).padStart(2, "0")}`,
-                        });
+                        };
+                        if (includeBooked) slot.status = taken ? "booked" : "available";
+                        slots.push(slot);
                     }
 
                     slotStart = new Date(slotStart.getTime() + step);
@@ -390,6 +404,7 @@ exports.availableSlots = async function (req, res) {
             status_code: 200,
             timezone: availability.timezone,
             slot_duration_minutes: availability.slot_duration_minutes,
+            is_default_schedule: availability.is_default === true,
             slots,
         });
     } catch (error) {
@@ -426,8 +441,8 @@ exports.createAppointment = async function (req, res) {
         if (!startAt || !endAt || startAt >= endAt) return sendError(res, 400, "Invalid appointment time range");
         if (!["online", "in-person"].includes(req.body.type)) return sendError(res, 400, "Invalid appointment type");
 
-        const availability = await LawyerAvailability.findOne({ tasker_id: req.params.tasker_id });
-        if (!availability) return sendError(res, 400, "Lawyer availability is not configured");
+        const stored = await LawyerAvailability.findOne({ tasker_id: req.params.tasker_id });
+        const availability = effectiveAvailability(stored, req.params.tasker_id);
 
         if (!availabilityAllowsSlot(availability, startAt, endAt)) {
             return sendError(res, 409, "Requested time is outside lawyer availability");
@@ -675,3 +690,6 @@ exports.revenue = async function (req, res) {
         return sendError(res, 500, "Unable to load revenue");
     }
 };
+
+// Exposed for unit tests.
+exports._effectiveAvailability = effectiveAvailability;
