@@ -23,6 +23,11 @@ require('dotenv').config();
 const mainRoutev1 = require("./routes/mainRoutev1");
 const WebmainRoutev1 = require("./routes/WebmainRoutev1");
 
+// per-endpoint subscription entitlements (all endpoints currently allowed; see src/config/entitlements.json)
+const { applyEntitlements } = require("./middlewares/entitlements");
+applyEntitlements(mainRoutev1, "/api/v1");
+applyEntitlements(WebmainRoutev1, "/web/api/v1");
+
 // localization
 app.use(i18n.init);
 

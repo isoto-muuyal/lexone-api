@@ -3,6 +3,7 @@ const router = express.Router();
 
 // auth middleware
 const authMiddleware = require("../middlewares/auth");
+const { verifySocialToken } = require("../middlewares/socialAuth");
 
 // controllers
 const userController = require("../controllers/userController");
@@ -21,7 +22,7 @@ const logController = require("../controllers/logController");
 // user routes
 router.post("/user/signup", userController.signUp);
 router.post("/user/signin", userController.signIn);
-router.post("/user/socialsignin", userController.socialSignIn);
+router.post("/user/socialsignin", verifySocialToken, userController.socialSignIn);
 router.post("/user/forgotpassword", userController.forgotPassword);
 router.post("/user/deletestatus", userController.deleteStatus);
 router.post("/user/profile", authMiddleware.userJwt, userController.userProfile);

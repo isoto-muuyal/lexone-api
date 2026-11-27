@@ -1,0 +1,838 @@
+{
+  "POST /api/v1/user/signup": {
+    "feature": "user.signup",
+    "allowed": true
+  },
+  "POST /api/v1/user/signin": {
+    "feature": "user.signin",
+    "allowed": true
+  },
+  "POST /api/v1/user/socialsignin": {
+    "feature": "user.socialsignin",
+    "allowed": true
+  },
+  "POST /api/v1/user/forgotpassword": {
+    "feature": "user.forgotpassword",
+    "allowed": true
+  },
+  "POST /api/v1/user/deletestatus": {
+    "feature": "user.deletestatus",
+    "allowed": true
+  },
+  "POST /api/v1/user/profile": {
+    "feature": "user.profile",
+    "allowed": true
+  },
+  "POST /api/v1/user/profileupdate": {
+    "feature": "user.profileupdate",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/profileupdate": {
+    "feature": "tasker.profileupdate",
+    "allowed": true
+  },
+  "POST /api/v1/user/resetpassword": {
+    "feature": "user.resetpassword",
+    "allowed": true
+  },
+  "POST /api/v1/user/signout": {
+    "feature": "user.signout",
+    "allowed": true
+  },
+  "POST /api/v1/user/deactivateaccount": {
+    "feature": "user.deactivateaccount",
+    "allowed": true
+  },
+  "POST /api/v1/user/deleteaccount": {
+    "feature": "user.deleteaccount",
+    "allowed": true
+  },
+  "POST /api/v1/user/home": {
+    "feature": "user.home",
+    "allowed": true
+  },
+  "POST /api/v1/user/hiretaskers": {
+    "feature": "user.hiretaskers",
+    "allowed": true
+  },
+  "POST /api/v1/user/addneed": {
+    "feature": "user.addneed",
+    "allowed": true
+  },
+  "POST /api/v1/user/needs": {
+    "feature": "user.needs",
+    "allowed": true
+  },
+  "POST /api/v1/user/bookservice": {
+    "feature": "user.bookservice",
+    "allowed": true
+  },
+  "POST /api/v1/user/bookings": {
+    "feature": "user.bookings",
+    "allowed": true
+  },
+  "GET /api/v1/user/bookingdetails/:bookingId": {
+    "feature": "user.bookingdetails",
+    "allowed": true
+  },
+  "GET /api/v1/user/taskerprofile/:taskerId": {
+    "feature": "user.taskerprofile",
+    "allowed": true
+  },
+  "POST /api/v1/user/postreview": {
+    "feature": "user.postreview",
+    "allowed": true
+  },
+  "POST /api/v1/user/paybooking": {
+    "feature": "user.paybooking",
+    "allowed": true
+  },
+  "POST /api/v1/user/createpaymentintent": {
+    "feature": "user.createpaymentintent",
+    "allowed": true
+  },
+  "POST /api/v1/user/payreward": {
+    "feature": "user.payreward",
+    "allowed": true
+  },
+  "POST /api/v1/user/bookingstatus": {
+    "feature": "user.bookingstatus",
+    "allowed": true
+  },
+  "GET /api/v1/user/notifications/:userId/:offset/:limit": {
+    "feature": "user.notifications",
+    "allowed": true
+  },
+  "GET /api/v1/user/chats/:userId/:platform": {
+    "feature": "user.chats",
+    "allowed": true
+  },
+  "GET /api/v1/user/messages/:chatId/:offset/:limit": {
+    "feature": "user.messages",
+    "allowed": true
+  },
+  "POST /api/v1/user/chatinfo": {
+    "feature": "user.chatinfo",
+    "allowed": true
+  },
+  "POST /api/v1/user/recenttasks": {
+    "feature": "user.recenttasks",
+    "allowed": true
+  },
+  "POST /api/v1/user/createchat": {
+    "feature": "user.createchat",
+    "allowed": true
+  },
+  "POST /api/v1/user/mobilesignin": {
+    "feature": "user.mobilesignin",
+    "allowed": true
+  },
+  "POST /api/v1/user/mobilelogin": {
+    "feature": "user.mobilelogin",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/mobilelogin": {
+    "feature": "tasker.mobilelogin",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/signup": {
+    "feature": "tasker.signup",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/signin": {
+    "feature": "tasker.signin",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/forgotpassword": {
+    "feature": "tasker.forgotpassword",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/profile": {
+    "feature": "tasker.profile",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/resetpassword": {
+    "feature": "tasker.resetpassword",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/signout": {
+    "feature": "tasker.signout",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/deactivateaccount": {
+    "feature": "tasker.deactivateaccount",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/deleteaccount": {
+    "feature": "tasker.deleteaccount",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/addservice": {
+    "feature": "tasker.addservice",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/servicecategories": {
+    "feature": "tasker.servicecategories",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/services": {
+    "feature": "tasker.services",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/deleteservice": {
+    "feature": "tasker.deleteservice",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/browseneeds": {
+    "feature": "tasker.browseneeds",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/media": {
+    "feature": "tasker.media",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/deletemedia/": {
+    "feature": "tasker.deletemedia",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/bookings": {
+    "feature": "tasker.bookings",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/bookingdetails": {
+    "feature": "tasker.bookingdetails",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/bookingstatus": {
+    "feature": "tasker.bookingstatus",
+    "allowed": true
+  },
+  "GET /api/v1/tasker/chats/:userId/:platform": {
+    "feature": "tasker.chats",
+    "allowed": true
+  },
+  "GET /api/v1/tasker/notifications/:userId/:offset/:limit": {
+    "feature": "tasker.notifications",
+    "allowed": true
+  },
+  "GET /api/v1/tasker/messages/:chatId/:offset/:limit": {
+    "feature": "tasker.messages",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/chatinfo": {
+    "feature": "tasker.chatinfo",
+    "allowed": true
+  },
+  "POST /api/v1/tasker/createchat": {
+    "feature": "tasker.createchat",
+    "allowed": true
+  },
+  "GET /api/v1/tasker/dashboard/:taskerId": {
+    "feature": "tasker.dashboard",
+    "allowed": true
+  },
+  "GET /api/v1/tasker/stripeurl/:taskerId": {
+    "feature": "tasker.stripeurl",
+    "allowed": true
+  },
+  "GET /api/v1/tasker/accountconnection/:taskerToken/:taskerId": {
+    "feature": "tasker.accountconnection",
+    "allowed": true
+  },
+  "GET /api/v1/tasker/stripestatus/:taskerId": {
+    "feature": "tasker.stripestatus",
+    "allowed": true
+  },
+  "GET /api/v1/tasker/mapconnectaccount/:taskerId/:taskerToken": {
+    "feature": "tasker.mapconnectaccount",
+    "allowed": true
+  },
+  "POST /api/v1/categories": {
+    "feature": "categories",
+    "allowed": true
+  },
+  "POST /api/v1/subcategories": {
+    "feature": "subcategories",
+    "allowed": true
+  },
+  "POST /api/v1/services": {
+    "feature": "services",
+    "allowed": true
+  },
+  "POST /api/v1/searchcategories": {
+    "feature": "searchcategories",
+    "allowed": true
+  },
+  "GET /api/v1/appdefaults": {
+    "feature": "appdefaults",
+    "allowed": true
+  },
+  "GET /api/v1/helps/:type?": {
+    "feature": "helps",
+    "allowed": true
+  },
+  "POST /api/v1/contactus": {
+    "feature": "contactus",
+    "allowed": true
+  },
+  "GET /api/v1/reviews/:reviewType/:reviewId/:offset/:limit": {
+    "feature": "reviews",
+    "allowed": true
+  },
+  "GET /api/v1/adminnotifications/:role/:platform/:offset/:limit": {
+    "feature": "adminnotifications",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/emailexist": {
+    "feature": "user.emailexist",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/mobileexists": {
+    "feature": "user.mobileexists",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/signup": {
+    "feature": "user.signup",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/signin": {
+    "feature": "user.signin",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/socialsignin": {
+    "feature": "user.socialsignin",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/forgotpassword": {
+    "feature": "user.forgotpassword",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/forgetresetpassword": {
+    "feature": "user.forgetresetpassword",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/checkresetpasswordtoken": {
+    "feature": "user.checkresetpasswordtoken",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/profile": {
+    "feature": "user.profile",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/resetpassword": {
+    "feature": "user.resetpassword",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/signout": {
+    "feature": "user.signout",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/fcm-token": {
+    "feature": "user.fcm-token",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/deactivateaccount": {
+    "feature": "user.deactivateaccount",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/deleteaccount": {
+    "feature": "user.deleteaccount",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/home": {
+    "feature": "user.home",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/get_home_feature_items/:offset/:limit": {
+    "feature": "user.get_home_feature_items",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/hiretaskers": {
+    "feature": "user.hiretaskers",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/addneed": {
+    "feature": "user.addneed",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/needs": {
+    "feature": "user.needs",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/bookservice": {
+    "feature": "user.bookservice",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/createpaylink": {
+    "feature": "user.createpaylink",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/createrewardPaylink": {
+    "feature": "user.createrewardPaylink",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/retrievesessions": {
+    "feature": "user.retrievesessions",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/retrieverewardsessions": {
+    "feature": "user.retrieverewardsessions",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/bookings": {
+    "feature": "user.bookings",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/bookingdetails/:bookingId": {
+    "feature": "user.bookingdetails",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/taskerprofile/:taskerId": {
+    "feature": "user.taskerprofile",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/postreview": {
+    "feature": "user.postreview",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/paybooking": {
+    "feature": "user.paybooking",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/payreward": {
+    "feature": "user.payreward",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/bookingstatus": {
+    "feature": "user.bookingstatus",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/notifications/:userId/:offset/:limit": {
+    "feature": "user.notifications",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/chats/:userId/:platform": {
+    "feature": "user.chats",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/messages/:chatId/:offset/:limit": {
+    "feature": "user.messages",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/chatinfo": {
+    "feature": "user.chatinfo",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/recenttasks": {
+    "feature": "user.recenttasks",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/createchat": {
+    "feature": "user.createchat",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/mobilesignin": {
+    "feature": "user.mobilesignin",
+    "allowed": true
+  },
+  "GET /web/api/v1/lawyers/search": {
+    "feature": "lawyers.search",
+    "allowed": true
+  },
+  "POST /web/api/v1/lawyers/agent": {
+    "feature": "lawyers.agent",
+    "allowed": true
+  },
+  "GET /web/api/v1/lawyers/:tasker_id/profile": {
+    "feature": "lawyers.profile",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/signup": {
+    "feature": "tasker.signup",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/signin": {
+    "feature": "tasker.signin",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/socialsignin": {
+    "feature": "tasker.socialsignin",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/forgotpassword": {
+    "feature": "tasker.forgotpassword",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/profile": {
+    "feature": "tasker.profile",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/resetpassword": {
+    "feature": "tasker.resetpassword",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/signout": {
+    "feature": "tasker.signout",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/fcm-token": {
+    "feature": "tasker.fcm-token",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/deactivateaccount": {
+    "feature": "tasker.deactivateaccount",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/deleteaccount": {
+    "feature": "tasker.deleteaccount",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/addservice": {
+    "feature": "tasker.addservice",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/servicecategories": {
+    "feature": "tasker.servicecategories",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/services": {
+    "feature": "tasker.services",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/deleteservice": {
+    "feature": "tasker.deleteservice",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/browseneeds": {
+    "feature": "tasker.browseneeds",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/media": {
+    "feature": "tasker.media",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/deletemedia/": {
+    "feature": "tasker.deletemedia",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/bookings": {
+    "feature": "tasker.bookings",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/bookingdetails": {
+    "feature": "tasker.bookingdetails",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/bookingstatus": {
+    "feature": "tasker.bookingstatus",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/chats/:userId/:platform": {
+    "feature": "tasker.chats",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/notifications/:userId/:offset/:limit": {
+    "feature": "tasker.notifications",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/messages/:chatId/:offset/:limit": {
+    "feature": "tasker.messages",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/chatinfo": {
+    "feature": "tasker.chatinfo",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/createchat": {
+    "feature": "tasker.createchat",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/dashboard/:taskerId": {
+    "feature": "tasker.dashboard",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/stripeurl/:taskerId": {
+    "feature": "tasker.stripeurl",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/stripestatus/:taskerId": {
+    "feature": "tasker.stripestatus",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/mapconnectaccount/:taskerId/:taskerToken": {
+    "feature": "tasker.mapconnectaccount",
+    "allowed": true
+  },
+  "POST /web/api/v1/despacho/signup": {
+    "feature": "despacho.signup",
+    "allowed": true
+  },
+  "POST /web/api/v1/despacho/signin": {
+    "feature": "despacho.signin",
+    "allowed": true
+  },
+  "GET /web/api/v1/despacho/roster": {
+    "feature": "despacho.roster",
+    "allowed": true
+  },
+  "POST /web/api/v1/despacho/assistantsignin": {
+    "feature": "despacho.assistantsignin",
+    "allowed": true
+  },
+  "POST /web/api/v1/despacho/lawyersignin": {
+    "feature": "despacho.lawyersignin",
+    "allowed": true
+  },
+  "POST /web/api/v1/despacho/addlawyer": {
+    "feature": "despacho.addlawyer",
+    "allowed": true
+  },
+  "PUT /web/api/v1/despacho/profile": {
+    "feature": "despacho.profile",
+    "allowed": true
+  },
+  "POST /web/api/v1/admin/signin": {
+    "feature": "admin.signin",
+    "allowed": true
+  },
+  "GET /web/api/v1/admin/users": {
+    "feature": "admin.users",
+    "allowed": true
+  },
+  "GET /web/api/v1/admin/users/export": {
+    "feature": "admin.users",
+    "allowed": true
+  },
+  "POST /web/api/v1/admin/users/:user_id/freeze": {
+    "feature": "admin.users",
+    "allowed": true
+  },
+  "POST /web/api/v1/admin/users/:user_id/unfreeze": {
+    "feature": "admin.users",
+    "allowed": true
+  },
+  "DELETE /web/api/v1/admin/users/:user_id": {
+    "feature": "admin.users",
+    "allowed": true
+  },
+  "POST /web/api/v1/admin/users/:user_id/plan": {
+    "feature": "admin.users",
+    "allowed": true
+  },
+  "GET /web/api/v1/admin/pricing": {
+    "feature": "admin.pricing",
+    "allowed": true
+  },
+  "POST /web/api/v1/admin/pricing": {
+    "feature": "admin.pricing",
+    "allowed": true
+  },
+  "GET /web/api/v1/admin/reports": {
+    "feature": "admin.reports",
+    "allowed": true
+  },
+  "GET /web/api/v1/banners": {
+    "feature": "banners",
+    "allowed": true
+  },
+  "GET /web/api/v1/admin/banners": {
+    "feature": "admin.banners",
+    "allowed": true
+  },
+  "POST /web/api/v1/admin/banners": {
+    "feature": "admin.banners",
+    "allowed": true
+  },
+  "DELETE /web/api/v1/admin/banners/:banner_id": {
+    "feature": "admin.banners",
+    "allowed": true
+  },
+  "PUT /web/api/v1/admin/banners/:banner_id/toggle": {
+    "feature": "admin.banners",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/plan/:tasker_id": {
+    "feature": "tasker.plan",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/plan/:tasker_id": {
+    "feature": "tasker.plan",
+    "allowed": true
+  },
+  "POST /web/api/v1/category_by_id": {
+    "feature": "category_by_id",
+    "allowed": true
+  },
+  "POST /web/api/v1/sub_category_by_id": {
+    "feature": "sub_category_by_id",
+    "allowed": true
+  },
+  "POST /web/api/v1/service_by_id": {
+    "feature": "service_by_id",
+    "allowed": true
+  },
+  "GET /web/api/v1/categories_service_tree": {
+    "feature": "categories_service_tree",
+    "allowed": true
+  },
+  "GET /web/api/v1/categories": {
+    "feature": "categories",
+    "allowed": true
+  },
+  "POST /web/api/v1/subcategories": {
+    "feature": "subcategories",
+    "allowed": true
+  },
+  "POST /web/api/v1/services": {
+    "feature": "services",
+    "allowed": true
+  },
+  "POST /web/api/v1/searchcategories": {
+    "feature": "searchcategories",
+    "allowed": true
+  },
+  "GET /web/api/v1/appdefaults": {
+    "feature": "appdefaults",
+    "allowed": true
+  },
+  "GET /web/api/v1/helps/:type?": {
+    "feature": "helps",
+    "allowed": true
+  },
+  "POST /web/api/v1/contactus": {
+    "feature": "contactus",
+    "allowed": true
+  },
+  "GET /web/api/v1/reviews/:reviewType/:reviewId/:offset/:limit": {
+    "feature": "reviews",
+    "allowed": true
+  },
+  "GET /web/api/v1/adminnotifications/:role/:platform/:offset/:limit": {
+    "feature": "adminnotifications",
+    "allowed": true
+  },
+  "POST /web/api/v1/payments/webhook": {
+    "feature": "payments.webhook",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/:tasker_id/availability": {
+    "feature": "tasker.availability",
+    "allowed": true
+  },
+  "PUT /web/api/v1/tasker/:tasker_id/availability": {
+    "feature": "tasker.availability",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/:tasker_id/calendar-blocks": {
+    "feature": "tasker.calendar-blocks",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/:tasker_id/calendar-blocks": {
+    "feature": "tasker.calendar-blocks",
+    "allowed": true
+  },
+  "DELETE /web/api/v1/tasker/:tasker_id/calendar-blocks/:block_id": {
+    "feature": "tasker.calendar-blocks",
+    "allowed": true
+  },
+  "GET /web/api/v1/lawyers/:tasker_id/available-slots": {
+    "feature": "lawyers.available-slots",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/appointments/:tasker_id": {
+    "feature": "tasker.appointments",
+    "allowed": true
+  },
+  "POST /web/api/v1/lawyers/:tasker_id/appointments": {
+    "feature": "lawyers.appointments",
+    "allowed": true
+  },
+  "PUT /web/api/v1/tasker/appointments/:appointment_id": {
+    "feature": "tasker.appointments",
+    "allowed": true
+  },
+  "PUT /web/api/v1/tasker/appointments/:appointment_id/cancel": {
+    "feature": "tasker.appointments",
+    "allowed": true
+  },
+  "PUT /web/api/v1/tasker/appointments/:appointment_id/mark-paid": {
+    "feature": "tasker.appointments",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/:tasker_id/revenue": {
+    "feature": "tasker.revenue",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/clients/:tasker_id": {
+    "feature": "tasker.clients",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/clients/:tasker_id/:client_id": {
+    "feature": "tasker.clients",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/clients": {
+    "feature": "tasker.clients",
+    "allowed": true
+  },
+  "PUT /web/api/v1/tasker/clients/:tasker_id/:client_id": {
+    "feature": "tasker.clients",
+    "allowed": true
+  },
+  "PUT /web/api/v1/tasker/clients/:client_id/notes": {
+    "feature": "tasker.clients",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/cases": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "PUT /web/api/v1/tasker/cases/:case_id": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/cases/:tasker_id/colleagues": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/cases/:tasker_id": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/cases/:tasker_id/:case_id": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/cases/:case_id/documents": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/cases/:case_id/documents": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/cases/:case_id/documents/:doc_id/download": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/cases/:case_id/assign": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "GET /web/api/v1/tasker/cases/:case_id/activities": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "POST /web/api/v1/tasker/cases/:case_id/activities": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "PUT /web/api/v1/tasker/cases/:case_id/activities/:activity_id": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
+  "DELETE /web/api/v1/tasker/cases/:case_id/activities/:activity_id": {
+    "feature": "tasker.cases",
+    "allowed": true
+  }
+}

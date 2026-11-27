@@ -3,6 +3,7 @@ const router = express.Router();
 
 // auth middleware
 const authMiddleware = require("../middlewares/auth");
+const { verifySocialToken } = require("../middlewares/socialAuth");
 
 // controllers
 const userController = require("../controllers/web/userController");
@@ -32,7 +33,7 @@ router.post("/user/emailexist", userController.emailExists);
 router.post("/user/mobileexists", userController.mobileExists);
 router.post("/user/signup", userController.signUp);
 router.post("/user/signin", userController.signIn);
-router.post("/user/socialsignin", userController.socialSignIn);
+router.post("/user/socialsignin", verifySocialToken, userController.socialSignIn);
 router.post("/user/forgotpassword", userController.forgotPassword);
 router.post("/user/forgetresetpassword", userController.forgetResetpassword);
 router.post("/user/checkresetpasswordtoken", userController.checkResetpasswordToken);
@@ -77,7 +78,7 @@ router.get("/lawyers/:tasker_id/profile", taskerController.publicProfile);
 // tasker routes
 router.post("/tasker/signup", taskerController.signUp);
 router.post("/tasker/signin", taskerController.signIn);
-router.post("/tasker/socialsignin", taskerController.socialSignIn);
+router.post("/tasker/socialsignin", verifySocialToken, taskerController.socialSignIn);
 router.post("/tasker/forgotpassword", taskerController.forgotPassword);
 router.post("/tasker/profile", authMiddleware.taskerJwt, taskerController.userProfile);
 router.post("/tasker/resetpassword", authMiddleware.taskerJwt, taskerController.resetPassword);
