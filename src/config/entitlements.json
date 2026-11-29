@@ -611,6 +611,10 @@
     "feature": "admin.users",
     "allowed": true
   },
+  "POST /web/api/v1/admin/users/:user_id/verify": {
+    "feature": "admin.users",
+    "allowed": true
+  },
   "DELETE /web/api/v1/admin/users/:user_id": {
     "feature": "admin.users",
     "allowed": true

@@ -217,6 +217,9 @@ exports.listUsers = async function (req, res) {
         if (req.query.role) filter.role = req.query.role;
         if (req.query.plan) filter.plan = req.query.plan;
         if (req.query.status !== undefined && req.query.status !== "") filter.status = parseInt(req.query.status);
+        // verified=0 also matches lawyers created before the field existed (no `verified` key).
+        if (req.query.verified === "1") filter.verified = 1;
+        if (req.query.verified === "0") filter.verified = { $ne: 1 };
 
         const limit = parseInt(req.query.limit) || 50;
         const offset = parseInt(req.query.offset) || 0;
@@ -234,6 +237,7 @@ exports.listUsers = async function (req, res) {
                 role: u.role,
                 plan: u.plan,
                 status: u.status,
+                verified: u.verified === 1 ? 1 : 0,
                 despacho_id: u.despachoId || null,
                 trial_ends_at: u.trialEndsAt,
                 created_at: u.createdAt,
@@ -282,6 +286,31 @@ exports.unfreezeUser = async function (req, res) {
         const user = await User.findOneAndUpdate({ userId: req.params.user_id }, { status: 1 }, { new: true });
         if (!user) return res.status(200).json({ status_code: 404, message: res.__("Account not found") });
         return res.status(200).json({ status_code: 200, user_id: user.userId, status: user.status });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+/**
+ * Approves (verified: 1) or revokes approval (verified: 0) of a lawyer.
+ * Lawyer apps show "Esperando aprobación del administrador" while `verified` is 0
+ * (exposed to clients as `profile_verified: "true" | "false"`).
+ */
+exports.verifyUser = async function (req, res) {
+    const raw = req.body.verified;
+    const verified = raw === undefined || raw === null || raw === "" ? 1 : parseInt(raw, 10);
+    if (![0, 1].includes(verified)) {
+        return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
+    }
+    try {
+        const user = await User.findOneAndUpdate(
+            { userId: req.params.user_id, role: { $in: ["tasker", "despacho"] } },
+            { verified },
+            { new: true }
+        );
+        if (!user) return res.status(200).json({ status_code: 404, message: res.__("Account not found") });
+        return res.status(200).json({ status_code: 200, user_id: user.userId, verified: user.verified });
     } catch (error) {
         console.log(error);
         return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });

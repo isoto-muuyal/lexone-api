@@ -243,7 +243,7 @@ exports.updateAvailability = async function (req, res) {
             {
                 $set: {
                     tasker_id: req.params.tasker_id,
-                    timezone: req.body.timezone || "America/New_York",
+                    timezone: req.body.timezone || DEFAULT_TIMEZONE,
                     slot_duration_minutes: req.body.slot_duration_minutes || 60,
                     buffer_minutes: req.body.buffer_minutes || 0,
                     min_notice_minutes: req.body.min_notice_minutes || 120,
