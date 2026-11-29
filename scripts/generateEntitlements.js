@@ -21,6 +21,7 @@ const ROUTE_FILES = {
     'calendar.js': '/web/api/v1',
     'clients.js': '/web/api/v1',
     'cases.js': '/web/api/v1',
+    'subscriptions.js': '/web/api/v1',
 };
 
 const ROUTE_PATTERN = /^\s*router\.(get|post|put|delete|patch)\(\s*["'`]([^"'`]+)["'`]/gm;

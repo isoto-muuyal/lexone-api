@@ -10,11 +10,12 @@ const helmet = require("helmet");
 const { I18n } = require('i18n');
 
 const i18n = new I18n({
-  locales: ['en', 'de', 'fr', 'ar'],
+  locales: ['en', 'es', 'de', 'fr', 'ar'],
   defaultLocale: 'en',
   directory: path.join(__dirname, 'locales'),
 });
 const cronController = require('../src/controllers/cronController');
+require('./jobs/subscriptionExpiry');
 
 const app = express();
 require('dotenv').config();

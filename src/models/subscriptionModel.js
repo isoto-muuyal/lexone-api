@@ -7,7 +7,7 @@ const subscriptionSchema = new Schema({
     plan: { type: String, enum: ['basic', 'pro', 'despacho'], required: true },
     status: {
         type: String,
-        enum: ['trialing', 'active', 'past_due', 'cancelled', 'expired'],
+        enum: ['pending', 'trialing', 'active', 'past_due', 'cancelled', 'expired'], // pending = waiting for PayPal approval
         default: 'trialing',
         index: true,
     },

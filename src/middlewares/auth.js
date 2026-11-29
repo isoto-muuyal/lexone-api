@@ -151,6 +151,33 @@ exports.commonJwt = async function (req, res, next) {
     }
 };
 
+/**
+ * Subscription endpoints: a lawyer (tasker) or a law office (despacho) acting on its own
+ * subscription. The subscriber always comes from the token, never from the request body,
+ * so nobody can start or cancel a subscription for another account.
+ */
+exports.subscriberJwt = async function (req, res, next) {
+    const token = req.headers.authorization;
+    if (!token) return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
+    try {
+        const decodedJWT = jwt.verify(token, PUB_KEY, { algorithms: ['RS256'] });
+        if (!["tasker", "despacho"].includes(decodedJWT.userRole)) {
+            return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+        }
+        const userDetails = await User.findOne({ userId: decodedJWT.userId });
+        if (!userDetails || userDetails.status === 0 || userDetails.status === 2) {
+            return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+        }
+        if (decodedJWT.userRole === "tasker" && decodedJWT.deviceToken !== userDetails.deviceToken) {
+            return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
+        }
+        req.subscriber = { id: decodedJWT.userId, role: decodedJWT.userRole };
+        return next();
+    } catch (error) {
+        return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+    }
+};
+
 exports.createJwt = function (userInfo, options) {
     if(userInfo.status == '0')
         return 401;

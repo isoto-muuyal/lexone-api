@@ -838,5 +838,41 @@
   "DELETE /web/api/v1/tasker/cases/:case_id/activities/:activity_id": {
     "feature": "tasker.cases",
     "allowed": true
+  },
+  "GET /web/api/v1/subscription/me": {
+    "feature": "subscription.me",
+    "allowed": true
+  },
+  "POST /web/api/v1/subscription/checkout/stripe": {
+    "feature": "subscription.checkout",
+    "allowed": true
+  },
+  "POST /web/api/v1/subscription/checkout/paypal": {
+    "feature": "subscription.checkout",
+    "allowed": true
+  },
+  "POST /web/api/v1/subscription/paypal/confirm": {
+    "feature": "subscription.paypal",
+    "allowed": true
+  },
+  "POST /web/api/v1/subscription/cancel": {
+    "feature": "subscription.cancel",
+    "allowed": true
+  },
+  "POST /web/api/v1/subscription/stripe/webhook": {
+    "feature": "subscription.stripe",
+    "allowed": true
+  },
+  "POST /web/api/v1/subscription/paypal/webhook": {
+    "feature": "subscription.paypal",
+    "allowed": true
+  },
+  "GET /web/api/v1/admin/subscriptions": {
+    "feature": "admin.subscriptions",
+    "allowed": true
+  },
+  "POST /web/api/v1/admin/subscriptions/:subscriber_id/override": {
+    "feature": "admin.subscriptions",
+    "allowed": true
   }
 }

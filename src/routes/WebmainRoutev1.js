@@ -27,6 +27,7 @@ const agentController = require("../controllers/web/agentController");
 const calendarRoutes = require("./calendar");
 const clientRoutes = require("./clients");
 const caseRoutes = require("./cases");
+const subscriptionRoutes = require("./subscriptions");
 
 // user routes
 router.post("/user/emailexist", userController.emailExists);
@@ -163,6 +164,7 @@ router.get("/adminnotifications/:role/:platform/:offset/:limit", authMiddleware.
 router.use("/", calendarRoutes);
 router.use("/", clientRoutes);
 router.use("/", caseRoutes);
+router.use("/", subscriptionRoutes);
 
 
 module.exports = router;
