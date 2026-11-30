@@ -7,7 +7,7 @@ const CalendarBlock = require("../../models/calendarBlockModel");
 const Case = require("../../models/caseModel");
 const User = require("../../models/userModel");
 const mongoose = require("mongoose");
-const fcmService = require("./fcmController");
+const { notify } = require("../../utils/notify");
 
 function sendError(res, statusCode, message) {
     return res.status(200).json({ status_code: statusCode, message });
@@ -111,15 +111,15 @@ exports.cancelMyAppointment = async function (req, res) {
 
         await CalendarBlock.deleteMany({ appointment_id: String(appointment._id), source: "appointment" });
 
-        const lawyer = await User.findOne({ userId: appointment.tasker_id }).select("deviceToken").lean();
-        if (lawyer && lawyer.deviceToken) {
-            const msgData = { message: { message: `${req.client.name || "A client"} cancelled: ${appointment.title}` } };
-            fcmService.notifyUser(lawyer.deviceToken, {
-                title: "Appointment Cancelled",
-                scope: "appointment",
-                message: JSON.stringify(msgData),
-            });
-        }
+        // Bell feed + push for the lawyer (title = client name).
+        await notify({
+            userId: appointment.tasker_id,
+            type: "appointment_cancelled",
+            title: req.client.name || appointment.client_name || "",
+            body: appointment.title,
+            refId: String(appointment._id),
+            startsAt: appointment.start_at,
+        });
 
         const lawyers = await lawyerMap([appointment.tasker_id]);
         return res.status(200).json({ status_code: 200, appointment: serializeAppointment(appointment.toObject(), lawyers) });

@@ -4,7 +4,7 @@ const Appointment = require("../../models/appointmentModel");
 const PaymentTransaction = require("../../models/paymentTransactionModel");
 const Setting = require("../../models/settingModel");
 const User = require("../../models/userModel");
-const fcmService = require("./fcmController");
+const { notify } = require("../../utils/notify");
 
 // Used when a lawyer has not configured availability yet: Monday-Friday, 09:00-17:00.
 const DEFAULT_TIMEZONE = "America/Mexico_City";
@@ -482,16 +482,15 @@ exports.createAppointment = async function (req, res) {
             reason: "Appointment",
         });
 
-        // Notify the lawyer about the new appointment
-        const lawyer = await User.findOne({ userId: req.params.tasker_id }).select('deviceToken name').lean();
-        if (lawyer && lawyer.deviceToken) {
-            const msgData = { message: { message: `New appointment: ${appointment.title}` } };
-            fcmService.notifyUser(lawyer.deviceToken, {
-                title: "New Appointment",
-                scope: "appointment",
-                message: JSON.stringify(msgData),
-            });
-        }
+        // Bell feed + push for the lawyer (title = who booked, body = appointment title).
+        await notify({
+            userId: req.params.tasker_id,
+            type: "appointment_new",
+            title: appointment.client_name || "",
+            body: appointment.title,
+            refId: String(appointment._id),
+            startsAt: appointment.start_at,
+        });
 
         return res.status(200).json({
             status_code: 200,
@@ -562,17 +561,17 @@ exports.cancelAppointment = async function (req, res) {
             source: "appointment",
         });
 
-        // Notify the client if they have a device token
+        // Bell feed + push for the client (title = lawyer name).
         if (appointment.client_id) {
-            const client = await User.findOne({ userId: appointment.client_id }).select('deviceToken').lean();
-            if (client && client.deviceToken) {
-                const msgData = { message: { message: `Your appointment "${appointment.title}" has been cancelled.` } };
-                fcmService.notifyUser(client.deviceToken, {
-                    title: "Appointment Cancelled",
-                    scope: "appointment",
-                    message: JSON.stringify(msgData),
-                });
-            }
+            const lawyer = await User.findOne({ userId: appointment.tasker_id }).select("name").lean();
+            await notify({
+                userId: appointment.client_id,
+                type: "appointment_cancelled",
+                title: lawyer ? lawyer.name : "",
+                body: appointment.title,
+                refId: String(appointment._id),
+                startsAt: appointment.start_at,
+            });
         }
 
         return res.status(200).json({ status_code: 200, appointment: serializeAppointment(appointment) });

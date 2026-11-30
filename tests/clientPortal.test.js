@@ -14,6 +14,8 @@ const Appointment = require('../src/models/appointmentModel');
 const CalendarBlock = require('../src/models/calendarBlockModel');
 const Case = require('../src/models/caseModel');
 const User = require('../src/models/userModel');
+const AppNotification = require('../src/models/appNotificationModel');
+const feed = [];
 const portal = require('../src/controllers/web/clientPortalController');
 const cases = require('../src/controllers/web/caseController');
 
@@ -40,6 +42,8 @@ beforeEach(() => {
     lastFilter = null;
     blocksDeleted = null;
     pushes.length = 0;
+    feed.length = 0;
+    AppNotification.create = async (doc) => { feed.push(doc); return doc; };
     User.find = () => query([{ userId: 'lawyer-1', name: 'Lic. Ana', image: '' }]);
     User.findOne = () => query({ deviceToken: 'lawyer-device' });
     CalendarBlock.deleteMany = async (filter) => { blocksDeleted = filter; };
@@ -68,6 +72,7 @@ test('client cancels only their own future scheduled appointment and the lawyer 
     assert.ok(lastFilter.start_at.$gt instanceof Date);
     assert.equal(blocksDeleted.appointment_id, APPT_ID);
     assert.equal(pushes[0].token, 'lawyer-device');
+    assert.deepEqual([feed[0].user_id, feed[0].type, feed[0].title], ['lawyer-1', 'appointment_cancelled', 'Juan']);
 });
 
 test('cancelling someone else\'s appointment returns 404', async () => {

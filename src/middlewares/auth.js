@@ -151,6 +151,29 @@ exports.commonJwt = async function (req, res, next) {
     }
 };
 
+/** Any signed-in app/web account (client, lawyer, law office) acting on its own data: req.identity. */
+exports.identityJwt = async function (req, res, next) {
+    const token = req.headers.authorization;
+    if (!token) return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
+    try {
+        const decodedJWT = jwt.verify(token, PUB_KEY, { algorithms: ['RS256'] });
+        if (!["user", "tasker", "despacho"].includes(decodedJWT.userRole)) {
+            return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+        }
+        const userDetails = await User.findOne({ userId: decodedJWT.userId });
+        if (!userDetails || userDetails.status === 0 || userDetails.status === 2) {
+            return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+        }
+        if (decodedJWT.userRole !== "despacho" && decodedJWT.deviceToken !== userDetails.deviceToken) {
+            return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
+        }
+        req.identity = { id: decodedJWT.userId, role: decodedJWT.userRole };
+        return next();
+    } catch (error) {
+        return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
+    }
+};
+
 /**
  * Client portal ("Mis citas", "Mis casos"): an app/web client (role "user") reading their own data.
  * The client always comes from the token (req.client.id), never from params or body.

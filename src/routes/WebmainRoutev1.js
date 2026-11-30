@@ -29,6 +29,8 @@ const clientRoutes = require("./clients");
 const caseRoutes = require("./cases");
 const subscriptionRoutes = require("./subscriptions");
 const clientPortalRoutes = require("./clientPortal");
+const notificationRoutes = require("./notifications");
+const consultationRoutes = require("./consultations");
 
 // user routes
 router.post("/user/emailexist", userController.emailExists);
@@ -167,6 +169,8 @@ router.use("/", clientRoutes);
 router.use("/", caseRoutes);
 router.use("/", subscriptionRoutes);
 router.use("/", clientPortalRoutes);
+router.use("/", notificationRoutes);
+router.use("/", consultationRoutes);
 
 
 module.exports = router;

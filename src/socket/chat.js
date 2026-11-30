@@ -22,6 +22,7 @@ i18n.configure({
 
 // models
 const User = require('../models/userModel');
+const { notify } = require('../utils/notify');
 const Chat = require('../models/chatModel');
 const Message = require('../models/messageModel');
 const Booking = require('../models/bookingModel');
@@ -600,6 +601,9 @@ io.sockets.on("connection", function (socket) {
 
     // push notification for user
     let fcmNotification = function (userId, MsgData) {
+        // Bell feed (one unread entry per chat, latest text). The push itself is sent below.
+        const text = MsgData && MsgData.message && typeof MsgData.message.message === "string" ? MsgData.message.message : "";
+        notify({ userId, type: "message", title: MsgData ? MsgData.user_name : "", body: text.slice(0, 200), refId: MsgData ? MsgData.chat_id : null, push: false });
         User.findOne({ "userId": userId, chatNotification: "true", deviceActive: 1 }, function (error, userDetails) {
             if (!error && userDetails) {
                 fcmService.notifyUser(userDetails.deviceToken, { "title": MsgData.user_name, "scope": "chat", "message": JSON.stringify(MsgData) },userDetails.languageType);

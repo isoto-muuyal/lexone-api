@@ -890,5 +890,33 @@
   "GET /web/api/v1/user/cases/:case_id": {
     "feature": "user.cases",
     "allowed": true
+  },
+  "GET /web/api/v1/notifications": {
+    "feature": "notifications",
+    "allowed": true
+  },
+  "POST /web/api/v1/notifications/read": {
+    "feature": "notifications.read",
+    "allowed": true
+  },
+  "GET /web/api/v1/consultations": {
+    "feature": "consultations",
+    "allowed": true
+  },
+  "POST /web/api/v1/consultations": {
+    "feature": "consultations",
+    "allowed": true
+  },
+  "GET /web/api/v1/consultations/:consultation_id/messages": {
+    "feature": "consultations.messages",
+    "allowed": true
+  },
+  "POST /web/api/v1/consultations/:consultation_id/messages": {
+    "feature": "consultations.messages",
+    "allowed": true
+  },
+  "PUT /web/api/v1/consultations/:consultation_id/close": {
+    "feature": "consultations.close",
+    "allowed": true
   }
 }
