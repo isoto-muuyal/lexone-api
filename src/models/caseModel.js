@@ -21,7 +21,8 @@ const caseActivitySchema = new Schema({
 const caseSchema = new Schema({
     tasker_id: { type: String, required: true, index: true },
     assigned_tasker_ids: { type: [String], default: [] }, // despacho: other lawyers assigned to this case
-    client_id: { type: String, default: null, index: true },
+    client_id: { type: String, default: null, index: true },          // lawyer's contact (Clients collection)
+    client_user_id: { type: String, default: null, index: true },     // client's app account (User.userId): enables "Mis casos"
     client_name: { type: String, default: "" },
     reference_id: { type: String, default: "" },
     description: { type: String, default: "" },

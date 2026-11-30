@@ -1,6 +1,7 @@
 const path = require("path");
 const multer = require("multer");
 const Case = require("../../models/caseModel");
+const Appointment = require("../../models/appointmentModel");
 const User = require("../../models/userModel");
 const { getScopeTaskerIds } = require("../../utils/despachoScope");
 const s3 = require("../../utils/s3");
@@ -36,6 +37,7 @@ function serializeCase(cas) {
         reference_id: item.reference_id,
         client_id: item.client_id,
         client_name: item.client_name,
+        client_user_id: item.client_user_id || null,
         description: item.description,
         status: item.status,
         settlement_notes: item.settlement_notes || "",
@@ -57,20 +59,46 @@ function serializeDocument(doc) {
     };
 }
 
+/**
+ * The client's app account comes from one of the lawyer's own appointments (never from a raw id in
+ * the body), so a lawyer can only share a case with someone who actually booked them.
+ * Returns the appointment or null.
+ */
+async function lawyerAppointment(taskerId, appointmentId) {
+    if (!appointmentId || !taskerId) return null;
+    try {
+        return await Appointment.findOne({ _id: appointmentId, tasker_id: taskerId });
+    } catch (error) {
+        return null; // invalid id
+    }
+}
+
 exports.createCase = async function (req, res) {
     try {
         if (!req.body.tasker_id || !req.body.reference_id) {
             return sendError(res, 400, "tasker_id and reference_id are required");
         }
+        let appointment = null;
+        if (req.body.appointment_id) {
+            appointment = await lawyerAppointment(req.body.tasker_id, req.body.appointment_id);
+            if (!appointment) return sendError(res, 404, "Appointment not found");
+        }
         const cas = await Case.create({
             tasker_id: req.body.tasker_id,
             assigned_tasker_ids: [req.body.tasker_id],
             client_id: req.body.client_id || null,
-            client_name: req.body.client_name || "",
+            client_user_id: appointment && appointment.client_id ? appointment.client_id : null,
+            client_name: req.body.client_name || (appointment ? appointment.client_name : "") || "",
             reference_id: req.body.reference_id,
             description: req.body.description || "",
             status: req.body.status || "started",
         });
+        if (appointment) {
+            await Appointment.updateOne(
+                { _id: appointment._id },
+                { $set: { case_id: String(cas._id), reference_id: cas.reference_id } }
+            );
+        }
         return res.status(200).json({ status_code: 200, case: serializeCase(cas) });
     } catch (error) {
         return sendError(res, 500, "Unable to create case");
@@ -130,6 +158,14 @@ exports.updateCase = async function (req, res) {
         }
         if (req.body.description !== undefined) cas.description = req.body.description;
         if (req.body.settlement_notes !== undefined) cas.settlement_notes = req.body.settlement_notes;
+        // Share with the client who booked this appointment, or stop sharing with share_with_client=false.
+        if (req.body.appointment_id) {
+            const appointment = await lawyerAppointment(req.body.tasker_id, req.body.appointment_id);
+            if (!appointment || !appointment.client_id) return sendError(res, 404, "Appointment not found");
+            cas.client_user_id = appointment.client_id;
+            await Appointment.updateOne({ _id: appointment._id }, { $set: { case_id: String(cas._id), reference_id: cas.reference_id } });
+        }
+        if (req.body.share_with_client === false || req.body.share_with_client === "false") cas.client_user_id = null;
 
         await cas.save();
         return res.status(200).json({ status_code: 200, case: serializeCase(cas) });

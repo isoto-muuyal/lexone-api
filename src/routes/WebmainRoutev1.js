@@ -28,6 +28,7 @@ const calendarRoutes = require("./calendar");
 const clientRoutes = require("./clients");
 const caseRoutes = require("./cases");
 const subscriptionRoutes = require("./subscriptions");
+const clientPortalRoutes = require("./clientPortal");
 
 // user routes
 router.post("/user/emailexist", userController.emailExists);
@@ -165,6 +166,7 @@ router.use("/", calendarRoutes);
 router.use("/", clientRoutes);
 router.use("/", caseRoutes);
 router.use("/", subscriptionRoutes);
+router.use("/", clientPortalRoutes);
 
 
 module.exports = router;

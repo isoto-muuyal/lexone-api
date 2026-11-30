@@ -874,5 +874,21 @@
   "POST /web/api/v1/admin/subscriptions/:subscriber_id/override": {
     "feature": "admin.subscriptions",
     "allowed": true
+  },
+  "GET /web/api/v1/user/appointments": {
+    "feature": "user.appointments",
+    "allowed": true
+  },
+  "PUT /web/api/v1/user/appointments/:appointment_id/cancel": {
+    "feature": "user.appointments",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/cases": {
+    "feature": "user.cases",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/cases/:case_id": {
+    "feature": "user.cases",
+    "allowed": true
   }
 }
