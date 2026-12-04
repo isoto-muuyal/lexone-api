@@ -9,6 +9,7 @@ const { verifySocialToken } = require("../middlewares/socialAuth");
 const userController = require("../controllers/web/userController");
 const taskerController = require("../controllers/web/taskerController");
 const despachoController = require("../controllers/web/despachoController");
+const cedulaController = require("../controllers/web/cedulaController");
 const adminAuthController = require("../controllers/web/adminAuthController");
 const planController = require("../controllers/web/planController");
 const upload = require("../middlewares/upload");
@@ -111,6 +112,8 @@ router.get("/tasker/stripestatus/:taskerId", authMiddleware.commonJwt, taskerCon
 router.get("/tasker/mapconnectaccount/:taskerId/:taskerToken", authMiddleware.commonJwt, taskerController.mapconnectAccount);
 
 // despacho (legal office) routes
+// cédula profesional verification (lawyer sign-up, law office sign-up, add member)
+router.post("/cedula/verify", cedulaController.rateLimit, cedulaController.handlePdfUpload, cedulaController.verify);
 router.post("/despacho/signup", despachoController.signUp);
 router.post("/despacho/signin", despachoController.signIn);
 router.get("/despacho/roster", authMiddleware.despachoJwt, despachoController.roster);

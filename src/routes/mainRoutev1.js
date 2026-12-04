@@ -18,6 +18,7 @@ const reviewController = require("../controllers/reviewController");
 const paymentController = require("../controllers/paymentController");
 const chatController = require("../controllers/chatController");
 const logController = require("../controllers/logController");
+const cedulaController = require("../controllers/web/cedulaController");
 
 // user routes
 router.post("/user/signup", userController.signUp);
@@ -64,6 +65,8 @@ router.post("/user/createchat", authMiddleware.userJwt, chatController.createUse
 // ends here
 
 // tasker routes
+// cédula profesional verification, required before /tasker/signup
+router.post("/cedula/verify", cedulaController.rateLimit, cedulaController.handlePdfUpload, cedulaController.verify);
 router.post("/tasker/signup", taskerController.signUp);
 router.post("/tasker/signin", taskerController.signIn);
 router.post("/tasker/forgotpassword", taskerController.forgotPassword);

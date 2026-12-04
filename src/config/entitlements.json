@@ -135,6 +135,10 @@
     "feature": "tasker.mobilelogin",
     "allowed": true
   },
+  "POST /api/v1/cedula/verify": {
+    "feature": "cedula.verify",
+    "allowed": true
+  },
   "POST /api/v1/tasker/signup": {
     "feature": "tasker.signup",
     "allowed": true
@@ -561,6 +565,10 @@
   },
   "GET /web/api/v1/tasker/mapconnectaccount/:taskerId/:taskerToken": {
     "feature": "tasker.mapconnectaccount",
+    "allowed": true
+  },
+  "POST /web/api/v1/cedula/verify": {
+    "feature": "cedula.verify",
     "allowed": true
   },
   "POST /web/api/v1/despacho/signup": {

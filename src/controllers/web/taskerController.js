@@ -16,6 +16,10 @@ const { tryMockLawyerSignIn } = require('../../config/mockAuth');
 // email service
 const mailerController = require('./mailController');
 
+// cédula profesional verification
+const cedulaController = require('./cedulaController');
+const cedulaUtil = require('../../utils/cedula');
+
 exports.signUp = async function (req, res) {
     if (!req.body.name || !req.body.email || !req.body.mobile || !req.body.password || !req.body.device_mode || !req.body.device_platform || !req.body.location || !req.body.language_type) {
         return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
@@ -59,6 +63,9 @@ exports.signUp = async function (req, res) {
             userData.deviceMode = req.body.device_mode;
             userData.devicePlatform = req.body.device_platform;
             userData.location = String(req.body.location).trim();
+            const cedula = await cedulaController.requireCedula(req, res, req.body.cedula_token, req.body.name);
+            if (cedula === null) return;
+            if (cedula) userData.cedula = cedula;
             userData.plan = "trial";
             const trialDays = (appSettings && appSettings.trialDays) || 30;
             userData.trialEndsAt = new Date(Date.now() + trialDays * 24 * 60 * 60 * 1000);
@@ -90,8 +97,12 @@ exports.signUp = async function (req, res) {
                         lat: userDetails.lat,
                         lon: userDetails.lon,
                         language_type : userDetails.languageType,
+                        ...cedulaController.cedulaSummary(userDetails),
                     });
                 } else {
+                    if (error && error.code === 11000 && /cedula/.test(error.message)) {
+                        return res.status(200).json({ status_code: 409, error_code: "CEDULA_ALREADY_REGISTERED", message: res.__("This cédula is already registered") });
+                    }
                     console.log(error);
                     return res.status(200).json({ status_code: 500, message: res.__("Something in went wrong") });
                 }
@@ -201,6 +212,18 @@ exports.socialSignIn = async function (req, res) {
 
                 if (req.body.login_type === "apple") {
                     userData.appleId = req.body.login_id.replace(/\s+/g, '');
+                }
+
+                // New lawyer account: the cédula must be verified first. The client shows the
+                // cédula step on CEDULA_REQUIRED and repeats this call with cedula_token.
+                if (req.body.cedula_token) {
+                    const verified = await cedulaController.resolveToken(req.body.cedula_token, null);
+                    if (!verified.ok) {
+                        return res.status(200).json({ ...verified.response, message: res.__(verified.response.message), new_account: "true" });
+                    }
+                    userData.cedula = verified.cedula;
+                } else if (cedulaUtil.isRequired()) {
+                    return res.status(200).json({ status_code: 412, error_code: "CEDULA_REQUIRED", new_account: "true", message: res.__("Cédula profesional verification is required") });
                 }
 
                 let user = new User(userData);
@@ -1532,7 +1555,7 @@ exports.mapconnectAccount = async function (req, res) {
 exports.searchLawyers = async function (req, res) {
     try {
         const q = (req.query.q || '').trim();
-        const filter = { role: 'tasker', status: 1 };
+        const filter = { role: 'tasker', status: 1, memberType: { $ne: 'staff' } }; // office staff are not lawyers
         if (q) {
             filter.$or = [
                 { name: { $regex: q, $options: 'i' } },

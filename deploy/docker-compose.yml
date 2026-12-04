@@ -5,6 +5,11 @@ services:
     restart: unless-stopped
     env_file:
       - .env
+    environment:
+      # Cédula verification stays optional until the iOS/Android builds with the cédula step are
+      # live in the stores. To enforce it, add CEDULA_VERIFICATION_REQUIRED=true to the server
+      # .env (/home/ubuntu/apps/lexone-api/.env) and redeploy. See CedulaVerification.md.
+      CEDULA_VERIFICATION_REQUIRED: "${CEDULA_VERIFICATION_REQUIRED:-false}"
     ports:
       - "4001:3000"
       - "4002:8081"

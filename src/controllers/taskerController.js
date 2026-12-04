@@ -15,6 +15,9 @@ const userAuth = require("../middlewares/auth");
 // email service
 const mailerController = require('./mailController');
 
+// cédula profesional verification
+const cedulaController = require('./web/cedulaController');
+
 exports.signUp = async function (req, res) {
     if (!req.body.name || !req.body.email || !req.body.mobile || !req.body.password || !req.body.device_mode || !req.body.device_platform || !req.body.location || !req.body.language_type) {
         return res.status(200).json({ status_code: 400, message: res.__("Invalid Params") });
@@ -56,6 +59,9 @@ exports.signUp = async function (req, res) {
             userData.deviceMode = req.body.device_mode;
             userData.devicePlatform = req.body.device_platform;
             userData.location = String(req.body.location).trim();
+            const cedula = await cedulaController.requireCedula(req, res, req.body.cedula_token, req.body.name);
+            if (cedula === null) return;
+            if (cedula) userData.cedula = cedula;
             let user = new User(userData);
             await user.save(function (error, userDetails) {
                 if (!error) {
@@ -84,8 +90,12 @@ exports.signUp = async function (req, res) {
                         lat: userDetails.lat,
                         lon: userDetails.lon,
                         language_type : userDetails.languageType,
+                        ...cedulaController.cedulaSummary(userDetails),
                     });
                 } else {
+                    if (error && error.code === 11000 && /cedula/.test(error.message)) {
+                        return res.status(200).json({ status_code: 409, error_code: "CEDULA_ALREADY_REGISTERED", message: res.__("This cédula is already registered") });
+                    }
                     return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
                 }
             });

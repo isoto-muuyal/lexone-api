@@ -60,7 +60,7 @@ async function findRankedLawyers({ categoryIds, tags, userLocation }) {
     if (categoryIds.length > 0) orConditions.push({ categoryIds: { $in: categoryIds } });
     if (tags.length > 0) orConditions.push({ tags: { $in: tags.map((t) => t.toLowerCase()) } });
 
-    const match = { role: "tasker", status: 1 };
+    const match = { role: "tasker", status: 1, memberType: { $ne: "staff" } }; // office staff are not lawyers
     if (orConditions.length > 0) match.$or = orConditions;
 
     // City match is a soft ranking boost, not a hard filter — with few lawyers
@@ -102,7 +102,7 @@ async function findRankedLawyers({ categoryIds, tags, userLocation }) {
     if (lawyers.length === 0) {
         // Fallback: no category/tag match — surface top-rated active taskers overall
         lawyers = await User.aggregate([
-            { $match: { role: "tasker", status: 1 } },
+            { $match: { role: "tasker", status: 1, memberType: { $ne: "staff" } } },
             {
                 $addFields: {
                     planRank: { $switch: { branches: [{ case: { $eq: ["$plan", "pro"] }, then: 3 }, { case: { $eq: ["$plan", "basic"] }, then: 2 }], default: 1 } },
