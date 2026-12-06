@@ -25,6 +25,7 @@ const paymentController = require("../controllers/web/paymentController");
 const chatController = require("../controllers/web/chatController");
 const logController = require("../controllers/web/logController");
 const agentController = require("../controllers/web/agentController");
+const sitePageController = require("../controllers/web/sitePageController");
 const calendarRoutes = require("./calendar");
 const clientRoutes = require("./clients");
 const caseRoutes = require("./cases");
@@ -141,6 +142,12 @@ router.get("/admin/banners", authMiddleware.adminJwt, adminController.adminListB
 router.post("/admin/banners", authMiddleware.adminJwt, bannerUpload.single("image"), adminController.createBanner);
 router.delete("/admin/banners/:banner_id", authMiddleware.adminJwt, adminController.deleteBanner);
 router.put("/admin/banners/:banner_id/toggle", authMiddleware.adminJwt, adminController.toggleBanner);
+
+// editable website pages (privacy, terms, help, about); see sitePageController
+router.get("/pages/:slug", sitePageController.getPage);
+router.get("/admin/pages", authMiddleware.adminJwt, sitePageController.adminList);
+router.put("/admin/pages/:slug/:lang", authMiddleware.adminJwt, sitePageController.adminSave);
+router.delete("/admin/pages/:slug/:lang", authMiddleware.adminJwt, sitePageController.adminReset);
 
 // tasker subscription plan routes
 router.get("/tasker/plan/:tasker_id", authMiddleware.commonJwt, planController.getMyPlan);

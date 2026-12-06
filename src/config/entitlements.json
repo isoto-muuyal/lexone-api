@@ -663,6 +663,22 @@
     "feature": "admin.banners",
     "allowed": true
   },
+  "GET /web/api/v1/pages/:slug": {
+    "feature": "pages",
+    "allowed": true
+  },
+  "GET /web/api/v1/admin/pages": {
+    "feature": "admin.pages",
+    "allowed": true
+  },
+  "PUT /web/api/v1/admin/pages/:slug/:lang": {
+    "feature": "admin.pages",
+    "allowed": true
+  },
+  "DELETE /web/api/v1/admin/pages/:slug/:lang": {
+    "feature": "admin.pages",
+    "allowed": true
+  },
   "GET /web/api/v1/tasker/plan/:tasker_id": {
     "feature": "tasker.plan",
     "allowed": true

@@ -4,7 +4,7 @@
   "description": "On-demand App",
   "main": "app.js",
   "scripts": {
-    "test": "node --test tests/socialAuth.test.js tests/entitlements.test.js tests/availableSlots.test.js tests/adminVerify.test.js tests/subscriptions.test.js tests/clientPortal.test.js tests/notifications.test.js tests/consultations.test.js tests/cedula.test.js",
+    "test": "node --test tests/socialAuth.test.js tests/entitlements.test.js tests/availableSlots.test.js tests/adminVerify.test.js tests/subscriptions.test.js tests/clientPortal.test.js tests/notifications.test.js tests/consultations.test.js tests/cedula.test.js tests/sitePages.test.js",
     "start": "node ./src/app.js"
   },
   "author": "Appkodes-Team",
