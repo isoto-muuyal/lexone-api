@@ -33,6 +33,7 @@ const subscriptionRoutes = require("./subscriptions");
 const clientPortalRoutes = require("./clientPortal");
 const notificationRoutes = require("./notifications");
 const consultationRoutes = require("./consultations");
+const crmRoutes = require("./crm");
 
 // user routes
 router.post("/user/emailexist", userController.emailExists);
@@ -174,6 +175,8 @@ router.get("/adminnotifications/:role/:platform/:offset/:limit", authMiddleware.
 // Protected feature routers must be mounted after the existing public routes.
 // Each sub-router installs commonJwt at its root, so mounting them first would
 // intercept unrelated routes such as /user/home and /appdefaults.
+// crmRoutes uses per-route auth and serves the public calendar feed, so it goes first.
+router.use("/", crmRoutes);
 router.use("/", calendarRoutes);
 router.use("/", clientRoutes);
 router.use("/", caseRoutes);

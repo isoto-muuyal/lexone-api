@@ -83,6 +83,8 @@ let userSchema = new Schema({
     cancelled_by: { type: String, required: false },
     lastActive: { type: Date, required: false, default: Date.now() },
     lastBookedOn: { type: Date, required: false, default: Date.now() },
+    calendarFeedTokenHash: { type: String, required: false, index: { sparse: true } }, // tasker: SHA-256 of the CRM calendar feed token
+    calendarFeedCreatedAt: { type: Date, required: false },
 }, { timestamps: true });
 
 // One account per cédula. Also created by scripts/migrations/20261203_cedulaVerification.js.
