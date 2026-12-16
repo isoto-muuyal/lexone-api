@@ -25,6 +25,7 @@ const ROUTE_FILES = {
     'clientPortal.js': '/web/api/v1',
     'notifications.js': '/web/api/v1',
     'consultations.js': '/web/api/v1',
+    'clientDocuments.js': '/web/api/v1',
 };
 
 const ROUTE_PATTERN = /^\s*router\.(get|post|put|delete|patch)\(\s*["'`]([^"'`]+)["'`]/gm;

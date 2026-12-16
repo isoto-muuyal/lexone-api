@@ -8,6 +8,7 @@ const caseDocumentSchema = new Schema({
     file_url: { type: String, required: true },    // S3 key (storage:'s3') or legacy local URL
     file_size_bytes: { type: Number, default: 0 },
     storage: { type: String, enum: ['local', 's3'], default: 'local' },
+    shared_with_client: { type: Boolean, default: false }, // client sees it in "Mis documentos"
     date: { type: Date, default: Date.now },
 });
 

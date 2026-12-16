@@ -14,6 +14,7 @@ router.get("/tasker/cases/:tasker_id/:case_id", caseController.getCase);
 router.get("/tasker/cases/:case_id/documents", caseController.listDocuments);
 router.post("/tasker/cases/:case_id/documents", caseController.docUpload.single("file"), caseController.uploadDocument);
 router.get("/tasker/cases/:case_id/documents/:doc_id/download", caseController.downloadDocument);
+router.put("/tasker/cases/:case_id/documents/:doc_id/share", caseController.shareDocument);
 router.post("/tasker/cases/:case_id/assign", caseController.assignCase);
 router.get("/tasker/cases/:case_id/activities", caseController.listActivities);
 router.post("/tasker/cases/:case_id/activities", caseController.createActivity);

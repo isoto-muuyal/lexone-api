@@ -33,6 +33,7 @@ const subscriptionRoutes = require("./subscriptions");
 const clientPortalRoutes = require("./clientPortal");
 const notificationRoutes = require("./notifications");
 const consultationRoutes = require("./consultations");
+const clientDocumentRoutes = require("./clientDocuments");
 const crmRoutes = require("./crm");
 
 // user routes
@@ -184,6 +185,7 @@ router.use("/", subscriptionRoutes);
 router.use("/", clientPortalRoutes);
 router.use("/", notificationRoutes);
 router.use("/", consultationRoutes);
+router.use("/", clientDocumentRoutes);
 
 
 module.exports = router;

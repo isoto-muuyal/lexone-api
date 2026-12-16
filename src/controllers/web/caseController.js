@@ -55,6 +55,7 @@ function serializeDocument(doc) {
         version: doc.version,
         file_name: doc.file_name,
         file_url: doc.file_url,
+        shared_with_client: Boolean(doc.shared_with_client),
         date: formatDate(new Date(doc.date)),
     };
 }
@@ -326,6 +327,27 @@ exports.uploadDocument = async function (req, res) {
         return res.status(200).json({ status_code: 200, document: serializeDocument(savedDocument) });
     } catch (error) {
         return sendError(res, 500, "Unable to upload document");
+    }
+};
+
+// PUT /tasker/cases/:case_id/documents/:doc_id/share  { tasker_id, shared }
+// Lets the client linked to the case (client_user_id) see/download this document in "Mis documentos".
+exports.shareDocument = async function (req, res) {
+    try {
+        if (!req.body.tasker_id) return sendError(res, 400, "tasker_id is required");
+        const taskerIds = await getScopeTaskerIds(req.body.tasker_id);
+        const cas = await Case.findOne({
+            _id: req.params.case_id,
+            $or: [{ tasker_id: { $in: taskerIds } }, { assigned_tasker_ids: req.body.tasker_id }],
+        });
+        if (!cas) return sendError(res, 404, "Case not found");
+        const doc = cas.documents.id(req.params.doc_id);
+        if (!doc) return sendError(res, 404, "Document not found");
+        doc.shared_with_client = req.body.shared === true || req.body.shared === "true";
+        await cas.save();
+        return res.status(200).json({ status_code: 200, document: serializeDocument(doc), client_linked: Boolean(cas.client_user_id) });
+    } catch (error) {
+        return sendError(res, 500, "Unable to update document");
     }
 };
 

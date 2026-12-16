@@ -843,6 +843,10 @@
     "feature": "tasker.cases",
     "allowed": true
   },
+  "PUT /web/api/v1/tasker/cases/:case_id/documents/:doc_id/share": {
+    "feature": "tasker.cases",
+    "allowed": true
+  },
   "POST /web/api/v1/tasker/cases/:case_id/assign": {
     "feature": "tasker.cases",
     "allowed": true
@@ -941,6 +945,34 @@
   },
   "PUT /web/api/v1/consultations/:consultation_id/close": {
     "feature": "consultations.close",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/documents": {
+    "feature": "user.documents",
+    "allowed": true
+  },
+  "POST /web/api/v1/user/documents": {
+    "feature": "user.documents",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/documents/:document_id/download": {
+    "feature": "user.documents",
+    "allowed": true
+  },
+  "DELETE /web/api/v1/user/documents/:document_id": {
+    "feature": "user.documents",
+    "allowed": true
+  },
+  "GET /web/api/v1/user/cases/:case_id/documents/:doc_id/download": {
+    "feature": "user.cases",
+    "allowed": true
+  },
+  "GET /web/api/v1/app-config": {
+    "feature": "app-config",
+    "allowed": true
+  },
+  "POST /web/api/v1/admin/app-config": {
+    "feature": "admin.app-config",
     "allowed": true
   }
 }
