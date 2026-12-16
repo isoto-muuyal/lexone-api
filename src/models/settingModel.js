@@ -51,7 +51,8 @@ let settingSchema = new Schema({
 	lawyerSeatPrice: { type: String, required: false, default: "0" }, // price for a despacho seat beyond the free cap
 	basicPlanPrice: { type: String, required: false, default: "0" }, // monthly price for tasker Basic plan
 	proPlanPrice: { type: String, required: false, default: "0" }, // monthly price for tasker Pro plan
-	certificationUrl: { type: String, required: false, default: "" }, // "Solicitar certificación" button on login screens (Admin → Configuración)
+	certificationUrl: { type: String, required: false, default: "" },
+	constanciaUrl: { type: String, required: false, default: "" }, // "Solicitar Constancia de Situación Profesional" on login screens // "Solicitar certificación" button on login screens (Admin → Configuración)
 	despachoPlanPrice: { type: String, required: false, default: "0" }, // monthly price for the law office (despacho) plan
 	trialDays: { type: Number, required: false, default: 30 }, // length of tasker free trial
 	basicStorageLimitMB: { type: Number, required: false, default: 500 },

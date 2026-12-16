@@ -365,6 +365,9 @@ exports.downloadDocument = async function (req, res) {
 
         if (doc.storage === 's3') {
             const url = await s3.getSignedDownloadUrl(doc.file_url, doc.file_name);
+            // Apps open the file in a browser, which cannot send the Authorization header:
+            // ?format=json returns the signed URL (15 min) instead of redirecting.
+            if (req.query.format === 'json') return res.status(200).json({ status_code: 200, url, file_name: doc.file_name });
             return res.redirect(url);
         }
 

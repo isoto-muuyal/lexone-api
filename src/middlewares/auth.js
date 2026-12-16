@@ -7,6 +7,19 @@ const PRIV_KEY = fs.readFileSync(__dirname + '/key.pem', 'utf8');
 
 const User = require('../models/userModel');
 
+/**
+ * One device per account for clients and independent lawyers: the JWT's deviceToken must match
+ * the one stored on the account (the latest login wins). Law offices are shared by several people,
+ * so the despacho account and its members (User.despachoId) may be signed in on many devices at
+ * once (backlog lexone-web#57).
+ */
+function deviceAllowed(decodedJWT, user) {
+    if (!user) return false;
+    if (user.role === "despacho" || user.despachoId) return true;
+    return decodedJWT.deviceToken === user.deviceToken;
+}
+exports._deviceAllowed = deviceAllowed;
+
 
 exports.userJwt = async function (req, res, next) {
 
@@ -23,9 +36,7 @@ exports.userJwt = async function (req, res, next) {
             return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
         }
         
-        deviceToken = userDetails.deviceToken;
-        let deviceMatch = await User.countDocuments({ userId: decodedJWT.userId, deviceToken:decodedJWT.deviceToken });
-        if (deviceMatch == 0) {
+        if (!deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
         // if ((decodedJWT.userId !== req.body.user_id) || (decodedJWT.userRole !== "user")) {
@@ -51,9 +62,7 @@ exports.taskerJwt = async function (req, res, next) {
         if(userDetails.status === 0){
             return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
         }
-        deviceToken = userDetails.deviceToken;
-        let deviceMatch = await User.countDocuments({ userId: decodedJWT.userId, deviceToken:decodedJWT.deviceToken });
-        if (deviceMatch == 0) {
+        if (!deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access1") });
         }
         return next();
@@ -75,10 +84,7 @@ exports.signoutJwt = async function (req, res, next) {
             return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
         }
         let userDetails = await User.findOne({ userId: decodedJWT.userId });
-        deviceToken = userDetails.deviceToken;
-        let deviceMatch = await User.countDocuments({ userId: decodedJWT.userId, deviceToken:decodedJWT.deviceToken });
-        
-        if (deviceMatch == 0) {
+        if (!deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
         return next();
@@ -135,13 +141,11 @@ exports.commonJwt = async function (req, res, next) {
     try {
         const decodedJWT = jwt.verify(token, PUB_KEY, { algorithms: ['RS256'] });
         let userDetails;
-        let deviceToken;
         if (decodedJWT.userRole == "tasker") {
             userDetails = await User.findOne({ userId: decodedJWT.userId });
-            deviceToken = userDetails.deviceToken;
         }
         
-        if ((decodedJWT.deviceToken !== deviceToken) && (decodedJWT.userRole == "tasker") ) {
+        if (decodedJWT.userRole == "tasker" && !deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
         // const decodedJWT = jwt.verify(token, process.env.JWT_SECRET, {});
@@ -164,7 +168,7 @@ exports.identityJwt = async function (req, res, next) {
         if (!userDetails || userDetails.status === 0 || userDetails.status === 2) {
             return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
         }
-        if (decodedJWT.userRole !== "despacho" && decodedJWT.deviceToken !== userDetails.deviceToken) {
+        if (!deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
         req.identity = { id: decodedJWT.userId, role: decodedJWT.userRole };
@@ -190,7 +194,7 @@ exports.clientJwt = async function (req, res, next) {
         if (!userDetails || userDetails.status === 0 || userDetails.status === 2) {
             return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
         }
-        if (decodedJWT.deviceToken !== userDetails.deviceToken) {
+        if (!deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
         req.client = { id: decodedJWT.userId, name: userDetails.name || "" };
@@ -217,7 +221,7 @@ exports.subscriberJwt = async function (req, res, next) {
         if (!userDetails || userDetails.status === 0 || userDetails.status === 2) {
             return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
         }
-        if (decodedJWT.userRole === "tasker" && decodedJWT.deviceToken !== userDetails.deviceToken) {
+        if (decodedJWT.userRole === "tasker" && !deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
         req.subscriber = { id: decodedJWT.userId, role: decodedJWT.userRole };

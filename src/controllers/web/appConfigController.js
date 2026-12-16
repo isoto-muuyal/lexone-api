@@ -22,20 +22,40 @@ function cleanUrl(value) {
 // GET /app-config
 exports.getPublic = async function (req, res) {
     try {
-        const s = await Setting.findOne({}).select("certificationUrl").lean();
-        return res.status(200).json({ status_code: 200, certification_url: (s && s.certificationUrl) || "" });
+        const s = await Setting.findOne({}).select("certificationUrl constanciaUrl").lean();
+        return res.status(200).json({
+            status_code: 200,
+            certification_url: (s && s.certificationUrl) || "",
+            constancia_url: (s && s.constanciaUrl) || "",
+        });
     } catch (error) {
         return sendError(res, 500, "Unable to load configuration");
     }
 };
 
-// POST /admin/app-config  { certification_url }
+const FIELDS = [
+    ["certification_url", "certificationUrl"],
+    ["constancia_url", "constanciaUrl"],
+];
+
+// POST /admin/app-config  { certification_url?, constancia_url? }  (only the fields sent are changed)
 exports.adminUpdate = async function (req, res) {
     try {
-        const url = cleanUrl(req.body.certification_url);
-        if (url === null) return sendError(res, 400, "certification_url must be an http(s) link");
-        await Setting.updateOne({}, { $set: { certificationUrl: url } });
-        return res.status(200).json({ status_code: 200, certification_url: url });
+        const update = {};
+        for (const [field, column] of FIELDS) {
+            if (req.body[field] === undefined) continue;
+            const url = cleanUrl(req.body[field]);
+            if (url === null) return sendError(res, 400, `${field} must be an http(s) link`);
+            update[column] = url;
+        }
+        if (Object.keys(update).length === 0) return sendError(res, 400, "Nothing to update");
+        await Setting.updateOne({}, { $set: update });
+        const s = await Setting.findOne({}).select("certificationUrl constanciaUrl").lean();
+        return res.status(200).json({
+            status_code: 200,
+            certification_url: (s && s.certificationUrl) || "",
+            constancia_url: (s && s.constanciaUrl) || "",
+        });
     } catch (error) {
         return sendError(res, 500, "Unable to save configuration");
     }

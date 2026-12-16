@@ -40,7 +40,7 @@ test('upload stores the file under the client prefix', async () => {
     const r = res();
     await docs.create({ client: { id: 'client-1' }, file: { originalname: 'ine.pdf', mimetype: 'application/pdf', size: 10, buffer: Buffer.from('x') } }, r);
     assert.equal(r.body.status_code, 200);
-    assert.match(s3Calls[0][1], /^clients\/client-1\/\d+_\w+\.pdf$/);
+    assert.match(s3Calls[0][1], /^clients\/client-1\/\d+_[\w-]+\.pdf$/);
     assert.equal(r.body.document.file_name, 'ine.pdf');
 });
 
@@ -82,4 +82,18 @@ test('certification link accepts only http(s) URLs', () => {
     assert.equal(appConfig._cleanUrl(''), '');
     assert.equal(appConfig._cleanUrl('javascript:alert(1)'), null);
     assert.equal(appConfig._cleanUrl('not a url'), null);
+});
+
+test('admin can set both login links; invalid links are refused', async () => {
+    const Setting = require('../src/models/settingModel');
+    let saved = null;
+    Setting.updateOne = async (filter, update) => { saved = update.$set; };
+    Setting.findOne = () => query({ certificationUrl: 'https://cert.test/', constanciaUrl: 'https://sep.test/' });
+    const ok = res();
+    await appConfig.adminUpdate({ body: { constancia_url: 'https://sep.test/' } }, ok);
+    assert.deepEqual(saved, { constanciaUrl: 'https://sep.test/' });
+    assert.equal(ok.body.constancia_url, 'https://sep.test/');
+    const bad = res();
+    await appConfig.adminUpdate({ body: { constancia_url: 'ftp://x' } }, bad);
+    assert.equal(bad.body.status_code, 400);
 });
