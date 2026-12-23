@@ -26,6 +26,8 @@ let userSchema = new Schema({
     arabicName: { type: String, minlength: 3, maxlength: 40, required: false },
     email: { type: String, lowercase: true, trim: true, unique: true, required: true },
     password: { type: String, minlength: 6, maxlength: 255, trim: true, required: false },
+    mustChangePassword: { type: Boolean, default: false }, // admin-issued one-time password must be replaced after login
+    temporaryPasswordUsed: { type: Boolean, default: false },
     pin: { type: String, minlength: 4, maxlength: 255, trim: true, required: false }, // despacho/despacho-lawyer auth, hashed like password
     mobile: { type: String, minlength: 6, maxlength: 15, trim: true, required: false },
     role: { type: String, required: true, enum: ['user', 'tasker', 'despacho', 'admin'] },

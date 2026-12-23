@@ -132,6 +132,7 @@ router.get("/admin/users/export", authMiddleware.adminJwt, adminController.expor
 router.post("/admin/users/:user_id/freeze", authMiddleware.adminJwt, adminController.freezeUser);
 router.post("/admin/users/:user_id/unfreeze", authMiddleware.adminJwt, adminController.unfreezeUser);
 router.post("/admin/users/:user_id/verify", authMiddleware.adminJwt, adminController.verifyUser);
+router.post("/admin/users/:user_id/reset-password", authMiddleware.adminJwt, adminController.resetUserPassword);
 router.delete("/admin/users/:user_id", authMiddleware.adminJwt, adminController.deleteUser);
 router.post("/admin/users/:user_id/plan", authMiddleware.adminJwt, adminController.setUserPlan);
 router.get("/admin/pricing", authMiddleware.adminJwt, adminController.getPricing);

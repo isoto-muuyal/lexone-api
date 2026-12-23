@@ -140,6 +140,9 @@ exports.socialSignIn = async function (req, res) {
 
             let formatted_user_info = {};
             if (userDetails) {
+                if (userDetails.mustChangePassword && req.body.login_type !== "email") {
+                    return res.status(200).json({ status_code: 403, code: "PASSWORD_CHANGE_EMAIL_REQUIRED", message: "Sign in with email and the temporary password to change it" });
+                }
 
                 if (userDetails.role === "user")
                     return res.status(200).json({ status_code: 400, account_exists: "1", message: res.__("Mail id register as a User. Try with some other mail") });
@@ -285,6 +288,8 @@ exports.signIn = async function (req, res) {
         
         if (userDetails.status === 2)
             return res.status(200).json({ status_code: 401, message: res.__("Account has been deleted.Kindly contact Admin") });  
+        if (userDetails.mustChangePassword)
+            return res.status(200).json({ status_code: 403, code: "PASSWORD_CHANGE_EMAIL_REQUIRED", message: "Sign in with email and the temporary password to change it" });
         //console.log(userDetails)
         if(userDetails){
             let profileImage = (userDetails.image) ? process.env.BASE_URL + process.env.TASKER_MEDIA_URL + userDetails.image : "";
@@ -322,6 +327,7 @@ exports.signIn = async function (req, res) {
                 payment_verified: payment,
                 lat: userDetails.lat,
                 lon: userDetails.lon,
+                must_change_password: false,
             });
         } else {
             return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
@@ -351,6 +357,17 @@ exports.signIn = async function (req, res) {
 
             if (!isValid)
                 return res.status(200).json({ status_code: 400, message: res.__("Email / Password is not valid") });
+
+            if (userDetails.mustChangePassword) {
+                userDetails = await User.findOneAndUpdate(
+                    { _id: userDetails._id, mustChangePassword: true, temporaryPasswordUsed: false },
+                    { temporaryPasswordUsed: true },
+                    { new: true }
+                );
+                if (!userDetails) {
+                    return res.status(200).json({ status_code: 403, code: "TEMPORARY_PASSWORD_USED", message: "This temporary password has already been used. Ask an administrator for a new one." });
+                }
+            }
 
             if (req.body.device_token && req.body.device_mode && req.body.device_platform) {
                 userDetails = await User.findOneAndUpdate({ email: req.body.email }, { deviceToken: req.body.device_token, deviceMode: req.body.device_mode, devicePlatform: req.body.device_platform, deviceActive: 1 })
@@ -391,6 +408,7 @@ exports.signIn = async function (req, res) {
                 payment_verified: payment,
                 lat: userDetails.lat,
                 lon: userDetails.lon,
+                must_change_password: userDetails.mustChangePassword === true,
             });
         }
         catch (err) {
@@ -830,6 +848,8 @@ exports.resetPassword = async function (req, res) {
 
             // reset user's password
             userDetails.password = req.body.new_password;
+            userDetails.mustChangePassword = false;
+            userDetails.temporaryPasswordUsed = false;
             await userDetails.save();
 
             return res.status(200).json({

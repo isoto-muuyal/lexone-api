@@ -20,6 +20,19 @@ function deviceAllowed(decodedJWT, user) {
 }
 exports._deviceAllowed = deviceAllowed;
 
+function passwordChangeRoute(req) {
+    const path = String(req.originalUrl || req.url || "").split("?")[0];
+    return path.endsWith("/user/resetpassword") || path.endsWith("/tasker/resetpassword");
+}
+
+function allowOnlyPasswordChange(user, req, res) {
+    if (user && user.mustChangePassword && !passwordChangeRoute(req)) {
+        res.status(200).json({ status_code: 403, code: "PASSWORD_CHANGE_REQUIRED", message: "Change your temporary password to continue" });
+        return false;
+    }
+    return true;
+}
+
 
 exports.userJwt = async function (req, res, next) {
 
@@ -39,6 +52,7 @@ exports.userJwt = async function (req, res, next) {
         if (!deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
+        if (!allowOnlyPasswordChange(userDetails, req, res)) return;
         // if ((decodedJWT.userId !== req.body.user_id) || (decodedJWT.userRole !== "user")) {
         //     return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
         // }
@@ -65,6 +79,7 @@ exports.taskerJwt = async function (req, res, next) {
         if (!deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access1") });
         }
+        if (!allowOnlyPasswordChange(userDetails, req, res)) return;
         return next();
     } catch (error) {
         return res.status(200).json({ status_code: 401, message: res.__("Invalid Token") });
@@ -140,10 +155,8 @@ exports.commonJwt = async function (req, res, next) {
     if (!token) return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
     try {
         const decodedJWT = jwt.verify(token, PUB_KEY, { algorithms: ['RS256'] });
-        let userDetails;
-        if (decodedJWT.userRole == "tasker") {
-            userDetails = await User.findOne({ userId: decodedJWT.userId });
-        }
+        const userDetails = await User.findOne({ userId: decodedJWT.userId });
+        if (["user", "tasker"].includes(decodedJWT.userRole) && !allowOnlyPasswordChange(userDetails, req, res)) return;
         
         if (decodedJWT.userRole == "tasker" && !deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
@@ -171,6 +184,7 @@ exports.identityJwt = async function (req, res, next) {
         if (!deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
+        if (!allowOnlyPasswordChange(userDetails, req, res)) return;
         req.identity = { id: decodedJWT.userId, role: decodedJWT.userRole };
         return next();
     } catch (error) {
@@ -197,6 +211,7 @@ exports.clientJwt = async function (req, res, next) {
         if (!deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
+        if (!allowOnlyPasswordChange(userDetails, req, res)) return;
         req.client = { id: decodedJWT.userId, name: userDetails.name || "" };
         return next();
     } catch (error) {
@@ -224,6 +239,7 @@ exports.subscriberJwt = async function (req, res, next) {
         if (decodedJWT.userRole === "tasker" && !deviceAllowed(decodedJWT, userDetails)) {
             return res.status(200).json({ status_code: 401, message: res.__("Unauthorized access") });
         }
+        if (["user", "tasker"].includes(decodedJWT.userRole) && !allowOnlyPasswordChange(userDetails, req, res)) return;
         req.subscriber = { id: decodedJWT.userId, role: decodedJWT.userRole };
         return next();
     } catch (error) {

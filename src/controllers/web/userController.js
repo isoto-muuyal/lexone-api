@@ -179,12 +179,27 @@ exports.signIn = async function (req, res) {
             
             if (userDetails.status === 2)
                 return res.status(200).json({ status_code: 401, message: res.__("Account has been deleted.Kindly contact Admin") }); 
+
+            if (userDetails.mustChangePassword && req.body.login_type !== "email") {
+                return res.status(200).json({ status_code: 403, code: "PASSWORD_CHANGE_EMAIL_REQUIRED", message: "Sign in with email and the temporary password to change it" });
+            }
             
             if (req.body.login_type == "email") {
                 const isValid = await User.isValidPassword(req.body.password, userDetails.password);
 
                 if (!isValid)
                     return res.status(200).json({ status_code: 400, message: res.__("Email / Password is not valid") });
+
+                if (userDetails.mustChangePassword) {
+                    userDetails = await User.findOneAndUpdate(
+                        { _id: userDetails._id, mustChangePassword: true, temporaryPasswordUsed: false },
+                        { temporaryPasswordUsed: true },
+                        { new: true }
+                    );
+                    if (!userDetails) {
+                        return res.status(200).json({ status_code: 403, code: "TEMPORARY_PASSWORD_USED", message: "This temporary password has already been used. Ask an administrator for a new one." });
+                    }
+                }
 
                 userDetails = await User.findOneAndUpdate({ email: req.body.email }, { deviceToken: req.body.device_token, deviceMode: req.body.device_mode, devicePlatform: req.body.device_platform, deviceActive: 1 })
             }
@@ -203,6 +218,9 @@ exports.signIn = async function (req, res) {
 
             if ((req.body.login_type == "phone") && (req.body.phone && req.body.login_id)) {	
                 userDetails = await User.findOneAndUpdate({ mobile: req.body.phone, role: "user" }, { deviceToken: req.body.device_token, deviceMode: req.body.device_mode, devicePlatform: req.body.device_platform, deviceActive: 1 })	
+                if (userDetails && userDetails.mustChangePassword) {
+                    return res.status(200).json({ status_code: 403, code: "PASSWORD_CHANGE_EMAIL_REQUIRED", message: "Sign in with email and the temporary password to change it" });
+                }
                 if(userDetails !== null && Object.keys(userDetails).length > 0) {                    
                     formatted_user_info.name = userDetails.name;
                     formatted_user_info.userId = userDetails.userId;
@@ -225,6 +243,7 @@ exports.signIn = async function (req, res) {
                 user_image: profileImage,
                 type: userDetails.role,
                 location: userDetails.location || "",
+                must_change_password: userDetails.mustChangePassword === true,
             });
         }
         catch (err) {
@@ -269,6 +288,10 @@ exports.socialSignIn = async function (req, res) {
                 
                 if (userDetails.status === 2)
                     return res.status(200).json({ status_code: 401, message: res.__("Account has been deleted.Kindly contact Admin") });  
+
+                if (userDetails.mustChangePassword) {
+                    return res.status(200).json({ status_code: 403, code: "PASSWORD_CHANGE_EMAIL_REQUIRED", message: "Sign in with email and the temporary password to change it" });
+                }
 
                 if ((req.body.login_type == "facebook") && (req.body.email && req.body.login_id)) {
                     userDetails = await User.findOneAndUpdate({ email: req.body.email }, { facebookId: req.body.login_id, deviceToken: req.body.device_token, languageType: req.body.language_type, deviceMode: req.body.device_mode, devicePlatform: req.body.device_platform, deviceActive: 1 })
@@ -427,6 +450,8 @@ exports.forgetResetpassword = async function (req, res) {
                 const payload = jwt.verify(req.body.token,secret);
                 // reset user's password
                 userDetails.password = req.body.password;
+                userDetails.mustChangePassword = false;
+                userDetails.temporaryPasswordUsed = false;
                 await userDetails.save();
                 return res.status(200).json({
                     status_code: 200,
@@ -653,6 +678,8 @@ exports.resetPassword = async function (req, res) {
 
             // reset user's password
             userDetails.password = req.body.new_password;
+            userDetails.mustChangePassword = false;
+            userDetails.temporaryPasswordUsed = false;
             await userDetails.save();
 
             return res.status(200).json({

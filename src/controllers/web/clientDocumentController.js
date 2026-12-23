@@ -100,6 +100,7 @@ exports.create = async function (req, res) {
         return res.status(200).json({ status_code: 200, document: serializeMine(doc) });
     } catch (error) {
         console.error("client document upload:", error.message);
+        if (error.code === "S3_BUCKET_NOT_CONFIGURED") return sendError(res, 503, "File storage is not configured. Contact support.");
         return sendError(res, 500, "Unable to upload document");
     }
 };

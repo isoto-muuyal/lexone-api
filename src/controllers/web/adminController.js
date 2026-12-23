@@ -1,6 +1,7 @@
 const Setting = require('../../models/settingModel');
 const Subscription = require('../../models/subscriptionModel');
 const fs = require('fs');
+const crypto = require('crypto');
 
 // models
 const Help = require('../../models/helpModel');
@@ -340,6 +341,27 @@ exports.setUserPlan = async function (req, res) {
         );
         if (!user) return res.status(200).json({ status_code: 404, message: res.__("Account not found") });
         return res.status(200).json({ status_code: 200, user_id: user.userId, plan: user.plan });
+    } catch (error) {
+        console.log(error);
+        return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
+    }
+};
+
+// Generate a one-time password for a client or lawyer. It is returned only in this response.
+exports.resetUserPassword = async function (req, res) {
+    try {
+        const user = await User.findOne({ userId: req.params.user_id, role: { $in: ["user", "tasker"] } });
+        if (!user) return res.status(200).json({ status_code: 404, message: res.__("Account not found") });
+        if (user.status === 0 || user.status === 2) {
+            return res.status(200).json({ status_code: 400, message: res.__("Account is disabled") });
+        }
+
+        const temporaryPassword = crypto.randomBytes(18).toString("hex");
+        user.password = temporaryPassword;
+        user.mustChangePassword = true;
+        user.temporaryPasswordUsed = false;
+        await user.save();
+        return res.status(200).json({ status_code: 200, user_id: user.userId, temporary_password: temporaryPassword });
     } catch (error) {
         console.log(error);
         return res.status(200).json({ status_code: 500, message: res.__("Something went wrong") });
